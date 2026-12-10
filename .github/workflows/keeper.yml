@@ -16,6 +16,8 @@ permissions:
 
 jobs:
   keep:
+    # Does nothing until the realm is deployed and REALM_PATH is set.
+    if: vars.REALM_PATH != ''
     runs-on: ubuntu-latest
     timeout-minutes: 58
     env:
