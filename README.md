@@ -7,26 +7,28 @@
 - **Pricing package:** [https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1](https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1)
 - **Demo video:** _link added after recording_
 
-| The pit | Pick a side |
+| The pit | A bet |
 |---|---|
-| ![The pit: price, countdown, coming expiries](docs/media/pit.jpg) | ![Up, down or calm: three bet cards with odds](docs/media/pick-a-side.jpg) |
-| **A calm bet (butterfly)** | **Be the house** |
-| ![Butterfly: key numbers and profit/loss chart](docs/media/butterfly.jpg) | ![House shares: value, equity, delta, cash flows](docs/media/house.jpg) |
+| ![The pit: live price, calm zone, three bets with odds](docs/media/web-home.jpg) | ![Stays calm: cost, odds and the payoff drawn as one shape](docs/media/web-bet.jpg) |
+| **Be the house** | **Verify** |
+| ![House: vault, share price, premiums per bell, deposit](docs/media/web-house.jpg) | ![The browser rechecks every link of the hash chain](docs/media/web-verify.jpg) |
 
-*Screens from a local run with accelerated bells. [Verify page](docs/media/verify.jpg).*
+*The web app on Onyx, live data. The same realm also renders its own pages in gnoweb: [pit](docs/media/pit.jpg), [pick a side](docs/media/pick-a-side.jpg), [butterfly](docs/media/butterfly.jpg), [house](docs/media/house.jpg), [verify](docs/media/verify.jpg). A [Learn page](docs/media/web-learn.jpg) teaches options in five minutes.*
 
 ## The 3-minute judge tour
 
-1. **Open the Pit.** The price chart, the "Pick a side" cards and the option chain are all one `Render` call.
-2. **Open Learn, lesson 1.** Every number in the lessons comes from the live market.
-3. **Buy one contract.** Click a "Buy" button, sign with [Adena](https://adena.app) on Onyx (testnet GNOT from the [faucet](https://faucet.gno.land)). The link carries the exact cost; quotes only change at bells, so it stays exact.
-4. **Open your portfolio:** `…/lastcall/v3:trader/<your-address>`. You see the position, its value now, your P&L and your delta.
-5. **Be the house.** Open the House page: share value, house equity, the house's delta, its cash flows, and who owns it. Deposit 10 GNOT and your portfolio shows your slice and a one-click withdrawal.
-6. **Verify the dice.** Open the Verify page, then from a clone of this repo:
+1. **Open [the web app](https://julyyero.github.io/last-call/).** Live price, the calm zone, three bets with their odds, the full menu of strikes. Everything is read from the realm over RPC; there is no backend.
+2. **Open Learn.** Options in five minutes, with live numbers and links to the deeper docs.
+3. **Buy one ticket.** Pick a bet, choose how many, sign with [Adena](https://adena.app) on Onyx (testnet GNOT from the [faucet](https://faucet.gno.land)). The payoff chart shows exactly what you win or lose at expiry.
+4. **Open Portfolio.** Your open tickets, what they are worth now, and one button to collect settled ones.
+5. **Be the house.** Vault, share price, premiums per bell, shareholders. Deposit 10 GNOT and your stake shows up with a withdraw button.
+6. **Verify the dice.** The Verify page recomputes the hash chain in your browser. To also re-derive every price, from a clone of this repo:
    ```bash
    REALM_PATH=gno.land/r/<admin>/lastcall/v3 RPC_URL=https://rpc.onyx.testnets.gno.land:443 node keeper/src/verify.ts
    ```
    It re-derives every price from the anchor and prints ✓ for each tick (Node 22.18+, `gnokey` on your PATH).
+
+The realm also renders its own complete UI in gnoweb (SVG charts, Greeks, a six-lesson Options 101): [open it on Onyx](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3). The web app is a second face on the same chain state.
 
 ## Why
 

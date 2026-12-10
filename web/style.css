@@ -13,7 +13,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { overflow-x: hidden; background: var(--cream); color: var(--ink); font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; background: var(--cream); color: var(--ink); font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 .ab { font-family: var(--ab); font-weight: 400; letter-spacing: -0.01em; }
 .mono { font-variant-numeric: tabular-nums; }
@@ -35,7 +35,7 @@ a { color: inherit; }
 .btn-big { font-size: 20px; padding: 16px 24px; width: 100%; }
 .btn[disabled] { opacity: .5; cursor: wait; }
 
-main { min-height: 70vh; }
+main { flex: 1; }
 .wrap { padding: 32px var(--gutter); }
 .loading, .err { padding: 80px 48px; font: 28px var(--ab); color: var(--blue); }
 .err { color: var(--red); font-size: 20px; }
