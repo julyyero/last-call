@@ -499,7 +499,8 @@ async function runVerify() {
 
 // ---------- router
 
-async function route() {
+let retryTimer;
+async function route(quiet = false) {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
   const page = parts[0] || "home";
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (page === "bet" ? "home" : page)));
@@ -520,7 +521,10 @@ async function route() {
     if (page === "me") wireMe();
     if (page === "verify") runVerify().catch((e) => ($("#verdict").textContent = e.message));
   } catch (e) {
-    app.innerHTML = `<div class="err">The bar's line is busy: ${esc(e.message)}. <a href="javascript:location.reload()">Try again</a>.</div>`;
+    if (quiet) return; // a background refresh failed: keep the page as it is
+    app.innerHTML = `<div class="err">The bar's line is busy: ${esc(e.message)}.<br>Retrying in a few seconds. The testnet sometimes takes a short break.</div>`;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(route, 8000);
   }
 }
 
@@ -536,5 +540,5 @@ route().then(measureBlockTime);
 // Live refresh: quiet pages re-render with fresh quotes; pages with a form keep their input.
 setInterval(() => {
   const page = location.hash.replace(/^#\/?/, "").split("/")[0] || "home";
-  if (page === "home" && !document.hidden) { state.fetchedAt = 0; route(); }
+  if (page === "home" && !document.hidden) { state.fetchedAt = 0; route(true); }
 }, 20_000);

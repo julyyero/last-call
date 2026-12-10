@@ -13,12 +13,21 @@ export const CONFIG = {
 const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const unb64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s || ""), (c) => c.charCodeAt(0)));
 
+const RPC_TIMEOUT_MS = 15_000;
+
 async function rpc(method, params) {
-  const res = await fetch(CONFIG.rpc, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
+  let res;
+  try {
+    res = await fetch(CONFIG.rpc, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
+    });
+  } catch {
+    throw new Error("the testnet node is not answering");
+  }
+  if (!res.ok) throw new Error(`the testnet node answered ${res.status}`);
   const j = await res.json();
   if (j.error) throw new Error(j.error.message || "rpc error");
   return j.result;
