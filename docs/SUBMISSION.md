@@ -1,0 +1,26 @@
+# DoraHacks submission (paste-ready)
+
+**Name:** Last Call
+
+**Vision (one line):** An options trading pit inside the Gnome Tavern: Black-Scholes pricing in pure Gno, a market whose future is sealed by a hash chain, all rendered in gnoweb.
+
+**Description:**
+
+Last Call is an options pit that lives entirely in one Gno realm. You bet on ALE, a simulated asset, with capped call and put spreads: pick "ALE goes up" or "ALE goes down", sign once with Adena, and watch your position in a portfolio page with live P&L and Greeks. Try it with faucet GNOT: [live link].
+
+What is technically interesting: a reusable Black-Scholes package (`p/optmath`, tested against scipy) running on Gno's deterministic floats; a price path committed by a hash chain before the first trade and checked at every tick; a "last call" that closes trading before each reveal, so nobody can trade on the next price; a vault that reserves every position's max payout, with invariants checked after every operation in a 200-tick randomized test; and a gnoweb UI with SVG charts and a what-if payoff explorer, with no frontend.
+
+Honest trust model: the operator knows the future price path, so this is a testnet learning tool, not a real-money market.
+
+Next: LP shares, a real-asset mode behind an oracle interface, and agent trading through gnomcp.
+
+**Links:**
+- GitHub: https://github.com/julyyero/last-call
+- Realm (Onyx): [live link]
+- Package: [optmath link]
+- Demo video: [YouTube unlisted]
+- X thread: [link]
+
+**Tags:** DeFi, Smart Contracts
+
+**Track:** Default Track
