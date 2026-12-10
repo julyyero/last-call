@@ -8,3 +8,4 @@ node_modules/
 # Private planning notes, never published
 LAST_CALL_PLAN.md
 .claude/
+deliverables/
