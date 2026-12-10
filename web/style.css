@@ -20,7 +20,7 @@ a { color: inherit; }
 
 /* Top bar */
 .top { display: flex; align-items: center; gap: 28px; padding: 16px var(--gutter); border-bottom: var(--line); background: var(--cream); position: sticky; top: 0; z-index: 10; }
-.logo { font-family: var(--ab); font-size: clamp(28px, 3.2vw, 40px); letter-spacing: -0.02em; line-height: 1; text-decoration: none; color: var(--blue); }
+.logo { font-family: var(--ab); font-size: clamp(32px, 3.8vw, 48px); letter-spacing: -0.02em; line-height: 1; text-decoration: none; color: var(--blue); }
 .top nav { display: flex; gap: 22px; flex: 1; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; }
 .top nav a { text-decoration: none; padding: 4px 0; border-bottom: 3px solid transparent; }
 .top nav a.on { border-color: var(--blue); color: var(--blue); }

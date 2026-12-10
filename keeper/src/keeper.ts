@@ -70,3 +70,5 @@ while (Date.now() < deadline) {
   }
 }
 log("run time over, exiting");
+// A gnokey call stuck on a dead RPC connection must not keep the job alive.
+process.exit(0);

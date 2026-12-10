@@ -17,10 +17,15 @@ function run(args: string[], stdin?: string): Promise<string> {
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (err += d));
     p.on("error", reject);
+    // The public RPC sometimes hangs: give up on a call after two minutes.
+    const timer = setTimeout(() => { p.kill("SIGKILL"); reject(new Error("gnokey timed out")); }, CALL_TIMEOUT_MS);
+    p.on("close", () => clearTimeout(timer));
     p.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error((err || out).trim().split("\n").slice(-3).join(" | ")))));
     p.stdin.end(stdin ?? "");
   });
 }
+
+const CALL_TIMEOUT_MS = 120_000;
 
 const homeArgs = (n: Net) => (n.home ? ["-home", n.home] : []);
 
