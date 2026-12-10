@@ -43,7 +43,7 @@ main { min-height: 70vh; }
 /* Home hero */
 .kicker { font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; }
 .hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 48px; align-items: center; color: var(--blue); }
-.price { white-space: nowrap; font-family: var(--ab); font-size: clamp(56px, 7.5vw, 120px); line-height: .85; letter-spacing: -0.045em; }
+.price { white-space: nowrap; font-family: var(--ab); font-size: clamp(64px, 9vw, 145px); line-height: .85; letter-spacing: -0.045em; }
 .hero svg { width: 100%; height: clamp(140px, 18vw, 240px); display: block; }
 .strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; border-top: var(--line); border-bottom: var(--line); padding: 10px 0; margin-top: 18px; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--blue); }
 .strip .warn { color: var(--red); }
