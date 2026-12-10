@@ -4,3 +4,6 @@ secrets/
 keeper/.env
 node_modules/
 .DS_Store
+
+# Private planning notes, never published
+LAST_CALL_PLAN.md
