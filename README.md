@@ -1,7 +1,8 @@
 # 🍺 Last Call
 
-**An options pit inside the Gnome Tavern.** Bet that ALE goes up, goes down or stays calm, with call spreads, put spreads and butterflies,, a simulated market whose entire future was sealed on-chain before the first trade. Black-Scholes pricing in pure Gno, live Greeks, payoff charts and a six-lesson Options 101 and a volatility desk, all rendered by the realm itself in gnoweb. And anyone can **be the house**: deposit GNOT for house shares, earn the spread on every bet, carry the risk when traders win. No frontend, no server, no oracle.
+**An options pit inside the Gnome Tavern.** Bet that ALE goes up, goes down or stays calm, with call spreads, put spreads and butterflies, a simulated market whose entire future was sealed on-chain before the first trade. Black-Scholes pricing in pure Gno, live Greeks, payoff charts and a six-lesson Options 101 and a volatility desk, rendered by the realm itself in gnoweb, plus a static web app that reads the chain directly. And anyone can **be the house**: deposit GNOT for house shares, earn the spread on every bet, carry the risk when traders win. No backend, no server, no oracle.
 
+- **Play:** [https://julyyero.github.io/last-call/](https://julyyero.github.io/last-call/) (web app, Adena wallet)
 - **Live on the Onyx testnet:** [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3)
 - **Pricing package:** [https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1](https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1)
 - **Demo video:** _link added after recording_
@@ -92,6 +93,7 @@ Also: `Put`, `PutGreeks`, `PutSpread`, `SpreadGreeks`, `D1D2`, `NormCDF`, `NormP
 |---|---|
 | `p/optmath/` | Pricing package and its tests |
 | `r/lastcall/` | The market realm: trading, ticks, vault, pages, tests |
+| `web/` | Static web app: reads the realm over RPC (`vm/qeval`), signs with Adena, checks the hash chain in the browser |
 | `keeper/` | Keeper, Barnaby demo bot and verifier (Node 22, no dependencies) |
 | `scripts/` | `build.sh`, `deploy.sh`, `gen_chain.ts`, `smoke.sh` |
 | `tools/refvec.py` | Regenerates the reference values with scipy |
@@ -106,7 +108,7 @@ gno test ./p/... ./r/...
 gnodev local -empty-blocks ./p/optmath ./r/lastcall
 ```
 
-Then open http://localhost:8888/r/lastcall/lastcall/v3. To run the keeper locally, see `scripts/build.sh` (it injects the addresses and anchor) and `keeper/src/keeper.ts` (environment variables at the top).
+Then open http://localhost:8888/r/lastcall/lastcall/v3. For the web app, serve `web/` with any static server (`python3 -m http.server -d web`); add `?rpc=http://127.0.0.1:26657&chain=dev&realm=gno.land/r/lastcall/lastcall/v3` to point it at gnodev. To run the keeper locally, see `scripts/build.sh` (it injects the addresses and anchor) and `keeper/src/keeper.ts` (environment variables at the top).
 
 ### Deploy
 

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Call: options on the price of ale</title>
+<meta name="description" content="Bet on where the price of ale goes next. Options priced by Black-Scholes, a price path committed on-chain before the first bell.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%231a2bd6'/><rect x='6' y='16' width='20' height='10' fill='%23e8ff3a'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#/">LAST CALL</a>
+  <nav>
+    <a href="#/" data-nav="home">Pit</a>
+    <a href="#/house" data-nav="house">House</a>
+    <a href="#/me" data-nav="me">Portfolio</a>
+    <a href="#/board" data-nav="board">Board</a>
+    <a href="#/verify" data-nav="verify">Verify</a>
+  </nav>
+  <button class="btn btn-yellow" id="connect">Connect</button>
+</header>
+<main id="app"><div class="loading">Pouring…</div></main>
+<footer class="foot">
+  <div><b class="ab">LAST CALL</b><br>Options on the price of ale. Testnet only, play money.</div>
+  <div>Price path committed on-chain before the first bell.<br>Every bell reveals one link. <a href="#/verify">Check it yourself</a>.</div>
+  <div><a id="realm-link" target="_blank" rel="noopener">Realm on chain</a><br><a href="https://github.com/julyyero/last-call" target="_blank" rel="noopener">Source code</a></div>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
