@@ -169,11 +169,11 @@ function payoffChart(s, S, ask) {
     <polygon points="${area}" fill="url(#hatch)" clip-path="url(#lose)"/>
     <line x1="0" y1="${y(0)}" x2="${W}" y2="${y(0)}" stroke="#f3eee3" stroke-width="2"/>
     <rect x="${x(S) - 4}" y="0" width="8" height="${H - bottom + 8}" fill="#3a4bff"/>
-    <text x="${x(S) + 10}" y="16" font-family="Inter" font-weight="600" font-size="13" fill="#f3eee3">NOW ${S.toFixed(2)}</text>
+    <text x="${x(S) > W - 110 ? x(S) - 10 : x(S) + 10}" y="16" text-anchor="${x(S) > W - 110 ? "end" : "start"}" font-family="Inter" font-weight="600" font-size="13" fill="#f3eee3">NOW ${S.toFixed(2)}</text>
     ${be.length === 2
       ? lbl(be[0], `break-even ${be[0].toFixed(1)}`, H - 6, "end", 4) + lbl(be[1], `${be[1].toFixed(1)}`, H - 6, "start", -4)
       : lbl(be[0], `break-even ${be[0].toFixed(1)}`, H - 6)}
-    <text x="4" y="${y(maxP) - 8}" font-family="Archivo Black" font-size="15" fill="#e8ff3a">+${gnot(maxP)} GNOT</text>
+    <text x="${x(S) < W / 2 ? W - 4 : 4}" y="${y(maxP) - 8}" text-anchor="${x(S) < W / 2 ? "end" : "start"}" font-family="Archivo Black" font-size="15" fill="#e8ff3a">+${gnot(maxP)} GNOT</text>
     <text x="${W - 4}" y="${y(minP) + 18}" text-anchor="end" font-family="Archivo Black" font-size="15" fill="#f3eee3">−${gnot(ask)} GNOT</text>
   </svg>`;
 }
