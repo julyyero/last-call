@@ -168,16 +168,3 @@ func requireQty(qty int64) {
 func itoa(n int64) string {
 	return ufmt.Sprintf("%d", n)
 }
-
-// CurrentTick returns the index of the last bell (0 before the first one).
-func CurrentTick() int64 { return currentTick }
-
-// NextTickHeight returns the first block height at which Tick is accepted.
-func NextTickHeight() int64 { return nextTickHeight() }
-
-// LastReveal returns the hex preimage revealed by the last bell (the anchor
-// before the first one).
-func LastReveal() string { return lastReveal }
-
-// PriceMicro returns the current ALE price in micro-ALE.
-func PriceMicro() int64 { return priceMicro }

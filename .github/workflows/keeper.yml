@@ -1,0 +1,57 @@
+# Keeps the Last Call market alive: every hour, run the keeper (and the
+# Barnaby demo bot) for 55 minutes. Secrets are set in the repo settings.
+name: keeper
+
+on:
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    env:
+      GNO_VERSION: v1.8.1
+      RPC_URL: ${{ vars.RPC_URL || 'https://rpc.onyx.testnets.gno.land:443' }}
+      CHAIN_ID: ${{ vars.CHAIN_ID || 'onyx-1' }}
+      REALM_PATH: ${{ vars.REALM_PATH }}
+      GNOKEY_HOME: ${{ github.workspace }}/.gnokey
+      KEEPER_KEY: keeper
+      KEEPER_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      CHAIN_SEED_HEX: ${{ secrets.CHAIN_SEED_HEX }}
+      RUN_MINUTES: "55"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install gnokey (checksum verified)
+        run: |
+          base=https://github.com/gnolang/gno/releases/download/$GNO_VERSION
+          curl -sSLO $base/CHECKSUMS.txt
+          curl -sSLO $base/gnokey_linux_amd64
+          grep ' gnokey_linux_amd64$' CHECKSUMS.txt | sha256sum -c -
+          install -m 755 gnokey_linux_amd64 /usr/local/bin/gnokey
+      - name: Import keys
+        env:
+          KEEPER_MNEMONIC: ${{ secrets.KEEPER_MNEMONIC }}
+          BOT_MNEMONIC: ${{ secrets.BOT_MNEMONIC }}
+        run: |
+          printf '%s\n%s\n%s\n' "$KEEPER_MNEMONIC" "$KEEPER_PASSWORD" "$KEEPER_PASSWORD" \
+            | gnokey add -home "$GNOKEY_HOME" -recover -insecure-password-stdin keeper > /dev/null
+          if [ -n "$BOT_MNEMONIC" ]; then
+            printf '%s\n%s\n%s\n' "$BOT_MNEMONIC" "$KEEPER_PASSWORD" "$KEEPER_PASSWORD" \
+              | gnokey add -home "$GNOKEY_HOME" -recover -insecure-password-stdin barnaby > /dev/null
+            echo "BOT_KEY=barnaby" >> "$GITHUB_ENV"
+            echo "BOT_PASSWORD=$KEEPER_PASSWORD" >> "$GITHUB_ENV"
+          fi
+      - name: Run keeper
+        run: node keeper/src/keeper.ts

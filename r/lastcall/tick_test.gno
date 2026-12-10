@@ -31,7 +31,7 @@ func demoChain() []string {
 func TestTick_ReproducesTheReferencePath(cur realm, t *testing.T) {
 	resetMarket()
 	chain := demoChain()
-	uassert.Equal(t, anchor, chain[0])
+	lastReveal = chain[0] // the demo anchor, whatever anchor this build uses
 	want := []float64{101.5963237300, 99.4968428684, 102.0874851334}
 	for i := 1; i <= 3; i++ {
 		testing.SkipHeights(tickBlocks)
@@ -48,6 +48,7 @@ func TestTick_ReproducesTheReferencePath(cur realm, t *testing.T) {
 
 func TestTick_RejectsWrongOrReusedReveal(cur realm, t *testing.T) {
 	resetMarket()
+	lastReveal = demoChain()[0]
 	chain := demoChain()
 	testing.SkipHeights(tickBlocks)
 	testing.SetRealm(asUser(keeperAddr, 0))
@@ -61,6 +62,7 @@ func TestTick_RejectsWrongOrReusedReveal(cur realm, t *testing.T) {
 
 func TestTick_RejectsBeforeTheBell(cur realm, t *testing.T) {
 	resetMarket()
+	lastReveal = demoChain()[0]
 	testing.SkipHeights(tickBlocks - 1)
 	testing.SetRealm(asUser(keeperAddr, 0))
 	uassert.AbortsContains(t, cur, "the bell rings at block", func() { Tick(cross(cur), demoChain()[1]) })
@@ -68,6 +70,7 @@ func TestTick_RejectsBeforeTheBell(cur realm, t *testing.T) {
 
 func TestTick_ListsNewSeriesOnSchedule(cur realm, t *testing.T) {
 	resetMarket()
+	lastReveal = demoChain()[0]
 	chain := demoChain()
 	for i := 1; i <= 3; i++ {
 		testing.SkipHeights(tickBlocks)
@@ -97,6 +100,7 @@ func TestIntrinsicPayout_ITMOTMAndCapped(t *testing.T) {
 
 func TestClaim_PaysSettledPositionsAndReleasesReserve(cur realm, t *testing.T) {
 	resetMarket()
+	lastReveal = demoChain()[0]
 	testing.SetRealm(asFunder(10_000_000))
 	Fund(cross(cur))
 	// Path goes 100 → 101.60 → 99.50 → 102.09, so at tick 3 the 100/105 call

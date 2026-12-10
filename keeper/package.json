@@ -1,0 +1,12 @@
+{
+  "name": "last-call-keeper",
+  "private": true,
+  "type": "module",
+  "description": "Keeper, demo bot and verifier for the Last Call realm. No dependencies: Node 22.18+ runs the TypeScript directly; gnokey must be on PATH.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "keeper": "node src/keeper.ts",
+    "verify": "node src/verify.ts",
+    "test": "node --test src/*.test.ts"
+  }
+}
