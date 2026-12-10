@@ -5,7 +5,7 @@
 - **Play:** [https://julyyero.github.io/last-call/](https://julyyero.github.io/last-call/) (web app, Adena wallet)
 - **Live on the Onyx testnet:** [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3)
 - **Pricing package:** [https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1](https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1)
-- **Demo video:** _link added after recording_
+- **Demo video:** [https://youtu.be/uEFU15V9rPo](https://youtu.be/uEFU15V9rPo) (2 min, English subtitles)
 
 | The pit | A bet |
 |---|---|

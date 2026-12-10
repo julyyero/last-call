@@ -19,7 +19,7 @@ Next: a real-asset mode behind an oracle interface, and agent trading through gn
 - GitHub: https://github.com/julyyero/last-call
 - Realm (Onyx): [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3)
 - Package: [https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1](https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1)
-- Demo video: [YouTube unlisted]
+- Demo video: https://youtu.be/uEFU15V9rPo
 - X thread: [link]
 
 **Tags:** DeFi, Smart Contracts
