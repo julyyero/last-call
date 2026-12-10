@@ -104,6 +104,9 @@ func sellLink(s *Series, qty int64) string {
 
 // label is the plain-English name of a series.
 func label(s *Series) string {
+	if s.IsFly {
+		return ufmt.Sprintf("ALE near %d", s.K)
+	}
 	if s.IsCall {
 		return ufmt.Sprintf("ALE above %d", s.K)
 	}
@@ -112,6 +115,11 @@ func label(s *Series) string {
 
 // explain says exactly what a contract pays.
 func explain(s *Series) string {
+	if s.IsFly {
+		w := s.L - s.K
+		return ufmt.Sprintf("Pays %s GNOT for every point ALE ends closer than %d to %d at tick %d: the full %s GNOT at exactly %d, nothing below %d or above %d.",
+			fmtGNOT(pointValue), w, s.K, s.Expiry, fmtGNOT(s.MaxPayout()), s.K, s.K-w, s.L)
+	}
 	if s.IsCall {
 		return ufmt.Sprintf("Pays %s GNOT for every point ALE ends above %d at tick %d, up to %s GNOT (reached at %d).",
 			fmtGNOT(pointValue), s.K, s.Expiry, fmtGNOT(s.MaxPayout()), s.L)

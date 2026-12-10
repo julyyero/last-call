@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/lastcall/optmath/v1"
 	"gno.land/p/moul/txlink/v0"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/mux/v0"
@@ -19,12 +18,16 @@ func renderPit(_ *mux.Request) string {
 	b.WriteString(heroCard(96) + "\n\n")
 	b.WriteString("*Bet on where **ALE**, a simulated asset, will be in a few bells. Every bet has a fixed cost and a capped win, the house always has the money to pay you, and the whole price path was sealed on-chain before the first trade.*\n\n")
 
-	up, down := pickSide(true), pickSide(false)
+	up, down, calm := pickSide("up"), pickSide("down"), pickSide("calm")
 	if up != nil && down != nil {
 		b.WriteString("## Pick a side\n\n<gno-columns>\n")
 		b.WriteString(sideCard("ALE GOES UP", up))
 		b.WriteString("<gno-columns-sep />\n")
 		b.WriteString(sideCard("ALE GOES DOWN", down))
+		if calm != nil {
+			b.WriteString("<gno-columns-sep />\n")
+			b.WriteString(sideCard("ALE STAYS CALM", calm))
+		}
 		b.WriteString("</gno-columns>\n\n")
 	}
 
@@ -37,7 +40,7 @@ func renderPit(_ *mux.Request) string {
 	b.WriteString("</gno-columns>\n\n")
 
 	b.WriteString("## The menu\n\n")
-	b.WriteString(ufmt.Sprintf("Prices in GNOT per contract. Each point ALE ends past the level pays %s GNOT, up to the max win. **Odds** is the model's chance that the bet pays something. Tap a bet for its chart and scenarios.\n\n", fmtShort(pointValue)))
+	b.WriteString(ufmt.Sprintf("Prices in GNOT per contract. Each point ALE ends past the level (or, for 🔵 calm bets, closer to the center) pays %s GNOT, up to the max win. **Odds** is the model's chance that the bet pays something. Tap a bet for its chart and scenarios.\n\n", fmtShort(pointValue)))
 	byExpiry.Iterate(padTick(currentTick+1), "", func(_ string, v any) bool {
 		e := firstExpiryOf(v.(*avl.Tree))
 		b.WriteString(ufmt.Sprintf("### ⏱ Tick %d · %s\n\n", e, expiryETA(e)))
@@ -48,19 +51,16 @@ func renderPit(_ *mux.Request) string {
 				return false
 			}
 			ask, _ := quote(s)
-			dot := "🟢"
-			if !s.IsCall {
-				dot = "🔴"
-			}
 			b.WriteString(ufmt.Sprintf("| %s [%s](%s) | **%s** | %s · %s | %s | [×1](%s) · [×5](%s) |\n",
-				dot, label(s), seriesLink(s), fmtShort(ask), fmtShort(s.MaxPayout()), multiple(s, ask),
+				dot(s), label(s), seriesLink(s), fmtShort(ask), fmtShort(s.MaxPayout()), multiple(s, ask),
 				pct(chanceToPay(s)), buyLink(s, 1), buyLink(s, 5)))
 			return false
 		})
 		b.WriteString("\n")
 		return false
 	})
-	b.WriteString("> [!TIP]\n> New to options? [Options 101](" + link("learn") + ") explains everything in five short lessons, with this market's live numbers.\n")
+	b.WriteString("## Volatility desk\n\n" + volCard() + "\n\n")
+	b.WriteString("> [!TIP]\n> New to options? [Options 101](" + link("learn") + ") explains everything in six short lessons, with this market's live numbers.\n")
 	return b.String()
 }
 
@@ -75,13 +75,13 @@ func firstExpiryOf(ids *avl.Tree) int64 {
 
 // pickSide returns the at-the-money series of the soonest expiry at least 3
 // ticks away, so a newcomer's first bet does not expire in a minute.
-func pickSide(isCall bool) *Series {
+func pickSide(kind string) *Series {
 	var best *Series
 	bestDist := math.Inf(1)
 	byExpiry.Iterate(padTick(currentTick+3), "", func(_ string, v any) bool {
 		v.(*avl.Tree).Iterate("", "", func(id string, _ any) bool {
 			s := getSeries(id)
-			if s.IsCall == isCall && isTradable(s) {
+			if kindOf(s) == kind && isTradable(s) {
 				if d := math.Abs(float64(s.K) - spotALE()); d < bestDist {
 					best, bestDist = s, d
 				}
@@ -91,6 +91,17 @@ func pickSide(isCall bool) *Series {
 		return best != nil
 	})
 	return best
+}
+
+// kindOf is "up", "down" or "calm".
+func kindOf(s *Series) string {
+	switch {
+	case s.IsFly:
+		return "calm"
+	case s.IsCall:
+		return "up"
+	}
+	return "down"
 }
 
 func sideCard(title string, s *Series) string {
@@ -108,7 +119,7 @@ func renderSeries(req *mux.Request) string {
 		return "## Unknown series\n\n[Back to the Pit](" + link("") + ")\n"
 	}
 	qty := clampInt(req.Query.Get("qty"), 1, maxQtyPerTx, 1)
-	arrow, _ := upDown(s.IsCall)
+	arrow, _ := kindMark(s)
 	var b strings.Builder
 	b.WriteString(ufmt.Sprintf("# %s %s · tick %d\n\n%s\n\n", arrow, label(s), s.Expiry, explain(s)))
 
@@ -129,9 +140,9 @@ func renderSeries(req *mux.Request) string {
 	atMicro := clampInt(req.Query.Get("at"), spotMicro/2/microPerALE, spotMicro*3/2/microPerALE, 0) * microPerALE
 
 	c := newCanvas(720, 104)
-	_, col := upDown(s.IsCall)
+	_, col := kindMark(s)
 	c.tiles(14, 76, []string{"You pay", "Max win", "Best case", "Breakeven", "Odds of profit", "Deadline"},
-		[]string{fmtShort(cost), fmtShort(s.MaxPayout() * qty), multiple(s, ask), trimFloat(breakeven(s, ask)),
+		[]string{fmtShort(cost), fmtShort(s.MaxPayout() * qty), multiple(s, ask), breakevenText(s, ask),
 			pct(chanceToProfit(s, ask)), expiryETA(s.Expiry)},
 		[]string{uiText, col, uiAmber, uiText, uiText, uiText})
 	b.WriteString(c.image("key numbers") + "\n\n")
@@ -177,7 +188,7 @@ func renderSeries(req *mux.Request) string {
 	b.WriteString(ufmt.Sprintf("The house buys back at any time before the deadline. Right now it pays **%s GNOT** for %d contract(s): [Sell %d back](%s).\n\n",
 		fmtShort(bid*qty), qty, qty, sellLink(s, qty)))
 
-	g := optmath.SpreadGreeks(s.IsCall, spotALE(), float64(s.K), float64(s.L), sigma, float64(ticksLeft(s)))
+	g := seriesGreeks(s, spotALE(), sigma, float64(ticksLeft(s)))
 	pv := float64(pointValue*qty) / 1e6
 	b.WriteString("## Greeks\n\n| | Value | In plain words |\n|---|---|---|\n")
 	b.WriteString(ufmt.Sprintf("| Delta | %s GNOT | gain if ALE rises by 1 point now |\n", trimFloat4(g.Delta*pv)))
@@ -223,18 +234,14 @@ func renderTrader(req *mux.Request) string {
 				action = "refund, claim"
 			default:
 				mark = midValue(s) * p.Qty
-				g := optmath.SpreadGreeks(s.IsCall, spotALE(), float64(s.K), float64(s.L), sigma, float64(ticksLeft(s)))
+				g := seriesGreeks(s, spotALE(), sigma, float64(ticksLeft(s)))
 				delta += g.Delta * float64(pointValue*p.Qty) / 1e6
 				action = "[Sell all](" + sellLink(s, p.Qty) + ")"
 			}
 			markTotal += mark
 			costTotal += p.CostBasis
-			arrow := "🟢"
-			if !s.IsCall {
-				arrow = "🔴"
-			}
 			rows = append(rows, ufmt.Sprintf("| %s [%s](%s) | %d | %s | %s | %s | %s |",
-				arrow, label(s)+" · T"+itoa(s.Expiry), seriesLink(s), p.Qty, fmtShort(p.CostBasis), fmtShort(mark),
+				dot(s), label(s)+" · T"+itoa(s.Expiry), seriesLink(s), p.Qty, fmtShort(p.CostBasis), fmtShort(mark),
 				signedShort(mark-p.CostBasis), action))
 			return false
 		})

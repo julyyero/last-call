@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"gno.land/p/nt/avl/v0"
+	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
 )
 
@@ -171,6 +172,8 @@ func TestSimulation_InvariantsHoldFor200Ticks(cur realm, t *testing.T) {
 	Fund(cross(cur))
 	start := vaultBalance()
 	traders := []address{alice, bob, carol}
+	lps := []address{testutils.TestAddress("dave"), testutils.TestAddress("erin")}
+	var deposited, withdrawn int64
 
 	rnd := sha256.Sum256([]byte("trades"))
 	next := func(m int) int {
@@ -181,13 +184,13 @@ func TestSimulation_InvariantsHoldFor200Ticks(cur realm, t *testing.T) {
 	for i := 1; i <= n; i++ {
 		who := traders[next(len(traders))]
 		ids := tradableIDs()
-		switch next(4) {
+		switch next(6) {
 		case 0, 1:
 			if len(ids) > 0 {
 				id := ids[next(len(ids))]
 				qty := int64(next(3) + 1)
-				testing.SetRealm(asUser(who, 1_000_000))
-				Buy(cross(cur), id, qty, 1_000_000)
+				testing.SetRealm(asUser(who, 2_000_000))
+				Buy(cross(cur), id, qty, 2_000_000)
 			}
 		case 2:
 			if id, qty := heldTradable(who); qty > 0 {
@@ -199,9 +202,36 @@ func TestSimulation_InvariantsHoldFor200Ticks(cur realm, t *testing.T) {
 				testing.SetRealm(asUser(who, 0))
 				Claim(cross(cur))
 			}
+		case 4:
+			lp := lps[next(len(lps))]
+			amount := int64(next(20)+1) * 1_000_000
+			testing.SetRealm(asUser(lp, amount))
+			Deposit(cross(cur))
+			deposited += amount
+		case 5:
+			lp := lps[next(len(lps))]
+			held := sharesOf(lp)
+			if held == 0 {
+				break
+			}
+			n := held/int64(next(4)+1) + 1
+			if n > held {
+				n = held
+			}
+			value := mulDiv(n, houseBook().Equity, totalShares)
+			if value > vaultBalance()-totalReserved {
+				testing.SetRealm(asUser(lp, 0))
+				uassert.AbortsContains(t, cur, "is free right now", func() { Withdraw(cross(cur), n) })
+				break
+			}
+			before := balanceOf(lp)
+			testing.SetRealm(asUser(lp, 0))
+			Withdraw(cross(cur), n)
+			uassert.Equal(t, before+value, balanceOf(lp), "a withdrawal pays exactly the shares' value")
+			withdrawn += value
 		}
 		checkInvariants(t)
-		uassert.Equal(t, start+premiumsIn-paidOut, vaultBalance())
+		uassert.Equal(t, start+premiumsIn-paidOut+deposited-withdrawn, vaultBalance())
 
 		testing.SkipHeights(tickBlocks)
 		testing.SetRealm(asUser(keeperAddr, 0))
@@ -211,10 +241,11 @@ func TestSimulation_InvariantsHoldFor200Ticks(cur realm, t *testing.T) {
 	uassert.Equal(t, int64(n), currentTick)
 	// The simulation really traded, sold back and claimed.
 	uassert.True(t, premiumsIn > 0 && paidOut > 0, "flows happened")
+	uassert.True(t, deposited > 0 && withdrawn > 0, "shareholders came and went")
 	for _, who := range traders {
 		uassert.True(t, getStats(who).Trades >= 10, "each trader traded")
 	}
-	t.Logf("premiums in %d, paid out %d, house P&L %d", premiumsIn, paidOut, premiumsIn-paidOut)
+	t.Logf("premiums in %d, paid out %d, house P&L %d, deposited %d, withdrawn %d", premiumsIn, paidOut, premiumsIn-paidOut, deposited, withdrawn)
 }
 
 func tradableIDs() []string {

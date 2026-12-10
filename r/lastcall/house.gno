@@ -5,7 +5,6 @@ import (
 	"chain/banker"
 	"math/bits"
 
-	"gno.land/p/lastcall/optmath/v1"
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/ufmt/v0"
 )
@@ -45,7 +44,7 @@ func houseBook() Book {
 				return false
 			}
 			markDown += (s.MaxPayout() - midValue(s)) * s.OpenQty
-			g := optmath.SpreadGreeks(s.IsCall, spotALE(), float64(s.K), float64(s.L), sigma, float64(ticksLeft(s)))
+			g := seriesGreeks(s, spotALE(), sigma, float64(ticksLeft(s)))
 			delta -= g.Delta * float64(pointValue*s.OpenQty) / 1e6
 			return false
 		})

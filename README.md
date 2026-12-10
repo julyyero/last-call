@@ -1,23 +1,29 @@
 # 🍺 Last Call
 
-**An options pit inside the Gnome Tavern.** Trade call and put spreads on ALE, a simulated market whose entire future was sealed on-chain before the first trade. Black-Scholes pricing in pure Gno, live Greeks, payoff charts and a five-minute Options 101, all rendered by the realm itself in gnoweb. And anyone can **be the house**: deposit GNOT for house shares, earn the spread on every bet, carry the risk when traders win. No frontend, no server, no oracle.
+**An options pit inside the Gnome Tavern.** Bet that ALE goes up, goes down or stays calm, with call spreads, put spreads and butterflies,, a simulated market whose entire future was sealed on-chain before the first trade. Black-Scholes pricing in pure Gno, live Greeks, payoff charts and a six-lesson Options 101 and a volatility desk, all rendered by the realm itself in gnoweb. And anyone can **be the house**: deposit GNOT for house shares, earn the spread on every bet, carry the risk when traders win. No frontend, no server, no oracle.
 
-- **Live on the Onyx testnet:** [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v2](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v2)
+- **Live on the Onyx testnet:** [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3)
 - **Pricing package:** [https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1](https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1)
 - **Demo video:** _link added after recording_
 
-<!-- GIF of the pit goes here: docs/media/pit.gif -->
+| The pit | Pick a side |
+|---|---|
+| ![The pit: price, countdown, coming expiries](docs/media/pit.jpg) | ![Up, down or calm: three bet cards with odds](docs/media/pick-a-side.jpg) |
+| **A calm bet (butterfly)** | **Be the house** |
+| ![Butterfly: key numbers and profit/loss chart](docs/media/butterfly.jpg) | ![House shares: value, equity, delta, cash flows](docs/media/house.jpg) |
+
+*Screens from a local run with accelerated bells. [Verify page](docs/media/verify.jpg).*
 
 ## The 3-minute judge tour
 
 1. **Open the Pit.** The price chart, the "Pick a side" cards and the option chain are all one `Render` call.
 2. **Open Learn, lesson 1.** Every number in the lessons comes from the live market.
 3. **Buy one contract.** Click a "Buy" button, sign with [Adena](https://adena.app) on Onyx (testnet GNOT from the [faucet](https://faucet.gno.land)). The link carries the exact cost; quotes only change at bells, so it stays exact.
-4. **Open your portfolio:** `…/lastcall/v2:trader/<your-address>`. You see the position, its value now, your P&L and your delta.
+4. **Open your portfolio:** `…/lastcall/v3:trader/<your-address>`. You see the position, its value now, your P&L and your delta.
 5. **Be the house.** Open the House page: share value, house equity, the house's delta, its cash flows, and who owns it. Deposit 10 GNOT and your portfolio shows your slice and a one-click withdrawal.
 6. **Verify the dice.** Open the Verify page, then from a clone of this repo:
    ```bash
-   REALM_PATH=gno.land/r/<admin>/lastcall/v2 RPC_URL=https://rpc.onyx.testnets.gno.land:443 node keeper/src/verify.ts
+   REALM_PATH=gno.land/r/<admin>/lastcall/v3 RPC_URL=https://rpc.onyx.testnets.gno.land:443 node keeper/src/verify.ts
    ```
    It re-derives every price from the anchor and prints ✓ for each tick (Node 22.18+, `gnokey` on your PATH).
 
@@ -39,6 +45,7 @@ flowchart LR
 - **ALE and the hash chain.** Offline, the keeper draws a secret 32-byte seed and hashes it 20,000 times. Only the last hash, the **anchor**, is in the realm. Each bell must reveal the preimage of the previous value; the realm checks `sha256(reveal) == lastReveal`. So the whole price path is fixed before the first trade.
 - **Price step.** `u` comes from `sha256(reveal ‖ "ALE")`, `z = N⁻¹(u)`, and `S ← S·exp(−σ²/2 + σz)` with σ = 2% per tick. The price is stored as integer micro-ALE.
 - **Last call.** Trading closes at the bell height and `Tick` is only accepted from that height. No trade can share a block with knowledge of the next price.
+- **Three bets.** Call spreads ("ALE goes up"), put spreads ("goes down") and butterflies ("stays calm": long the lower call spread, short the upper one, so it pays most if ALE ends at the center). A butterfly has negative vega: it is a bet against volatility, and the volatility desk in the Pit shows how much ALE really moved compared with what the house charges.
 - **Pricing.** With r = 0 and a known σ, Black-Scholes is the *exact* fair value. The house asks at σ·1.1 and bids at σ·0.9, plus 0.01 point. That spread is its only edge. A spread's vega can turn negative deep in the money, so the ask takes the higher of the two values and the bid the lower.
 - **Capped products, full collateral.** Only vertical spreads are sold, so every contract has a known max payout. It is reserved in the vault at purchase; a buy that would break `vault ≥ reserved` is refused.
 - **Settlement.** At expiry the realm fixes the payout per contract; what is owed stays reserved until you `Claim`.
@@ -99,13 +106,13 @@ gno test ./p/... ./r/...
 gnodev local -empty-blocks ./p/optmath ./r/lastcall
 ```
 
-Then open http://localhost:8888/r/lastcall/lastcall/v2. To run the keeper locally, see `scripts/build.sh` (it injects the addresses and anchor) and `keeper/src/keeper.ts` (environment variables at the top).
+Then open http://localhost:8888/r/lastcall/lastcall/v3. To run the keeper locally, see `scripts/build.sh` (it injects the addresses and anchor) and `keeper/src/keeper.ts` (environment variables at the top).
 
 ### Deploy
 
 `scripts/gen_chain.ts` creates the seed (written to the gitignored `secrets/`, only the anchor is printed), `scripts/deploy.sh` publishes the package then the realm and deposits the opening capital for house shares, and `.github/workflows/keeper.yml` keeps the bell ringing. The keeper simulates each transaction and pays only for the gas it uses.
 
-A new version starts deeper in the same hash chain: `node scripts/anchor_at.ts 1000` prints `chain[1000]`, which becomes the new anchor, and the keeper runs with `CHAIN_OFFSET=1000`. Reveals published by the old version are hashes of later links, so they say nothing about the new version's future. v1 is retired this way; v2 adds house shares and `Retire`.
+A new version starts deeper in the same hash chain: `node scripts/anchor_at.ts 2000` prints `chain[2000]`, which becomes the new anchor, and the keeper runs with `CHAIN_OFFSET=2000`. Reveals published by an older version are hashes of later links, so they say nothing about the new version's future, as long as the older one stopped before reaching that depth. v1 (offset 0) and v2 (offset 1000) were retired this way; v3 (offset 2000) adds the butterfly and the volatility desk.
 
 ## Barnaby
 

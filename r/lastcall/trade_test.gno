@@ -1,7 +1,10 @@
 package lastcall
 
 import (
+	"math"
 	"testing"
+
+	"gno.land/p/lastcall/optmath/v1"
 
 	"gno.land/p/nt/uassert/v0"
 )
@@ -30,10 +33,10 @@ func TestQuote_MatchesHouseTable(t *testing.T) {
 	}
 }
 
-func TestListing_DeployListsFourSeriesPerExpiry(t *testing.T) {
+func TestListing_DeployListsFiveSeriesPerExpiry(t *testing.T) {
 	resetMarket()
-	uassert.Equal(t, 12, series.Size())
-	for _, id := range []string{"C100-105@T0003", "C105-110@T0003", "P100-95@T0003", "P95-90@T0003"} {
+	uassert.Equal(t, 15, series.Size())
+	for _, id := range []string{"C100-105@T0003", "C105-110@T0003", "P100-95@T0003", "P95-90@T0003", "F95-105@T0003"} {
 		uassert.True(t, series.Has(id), id)
 	}
 }
@@ -208,4 +211,23 @@ func TestScenario_ThreeTradersKeepTheBooksBalanced(cur realm, t *testing.T) {
 
 	// Vault change = premiums in − proceeds out.
 	uassert.Equal(t, start+premiumsIn-paidOut, vaultBalance())
+}
+
+func TestButterfly_PaysMostWhenALEStaysCalm(t *testing.T) {
+	resetMarket()
+	f := getSeries("F95-105@T0012")
+	uassert.Equal(t, int64(5*pointValue), f.MaxPayout())
+	uassert.Equal(t, int64(5*pointValue), intrinsicPayout(f, 100*microPerALE), "full at the center")
+	uassert.Equal(t, int64(2*pointValue), intrinsicPayout(f, 103*microPerALE))
+	uassert.Equal(t, int64(2*pointValue), intrinsicPayout(f, 97*microPerALE), "symmetric")
+	uassert.Equal(t, int64(0), intrinsicPayout(f, 105*microPerALE), "nothing at a wing")
+	uassert.Equal(t, int64(0), intrinsicPayout(f, 80*microPerALE))
+
+	// A butterfly is long the lower call spread and short the upper one.
+	want := optmath.CallSpread(100, 95, 100, sigma, 12) - optmath.CallSpread(100, 100, 105, sigma, 12)
+	uassert.True(t, math.Abs(fairValue(f, sigma)-want) < 1e-12, "priced as two spreads")
+	ask, bid := quote(f)
+	uassert.True(t, 0 <= bid && bid < ask && ask <= f.MaxPayout(), "I4")
+	p := chanceToPay(f)
+	uassert.True(t, p > 0.1 && p < 0.9, "sane odds")
 }

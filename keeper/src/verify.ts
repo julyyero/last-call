@@ -1,5 +1,5 @@
 // Re-derives every ALE price from the anchor and the revealed hash chain.
-// Anyone can run it: REALM_PATH=gno.land/r/.../lastcall/v2 RPC_URL=... node keeper/src/verify.ts
+// Anyone can run it: REALM_PATH=gno.land/r/.../lastcall/v3 RPC_URL=... node keeper/src/verify.ts
 import { nextPriceMicro, normInv, sha256, uniformFromReveal } from "./chain.ts";
 import { net } from "./config.ts";
 import { qint, qstr } from "./gno.ts";

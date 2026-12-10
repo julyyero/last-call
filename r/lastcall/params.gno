@@ -42,6 +42,9 @@ const (
 	// late scheduled keeper never triggers refunds by accident.
 	haltAfterTicksMissed int64 = 72
 
+	// volWindow is how many bells the realized volatility looks back.
+	volWindow int64 = 48
+
 	// blockSeconds is the approximate block time, for display only.
 	blockSeconds = 3.7
 

@@ -199,10 +199,15 @@ func payoffChart(s *Series, qty int64, cost int64, atMicro int64) string {
 	c.line(p.x(spot), p.t, p.x(spot), p.btm, uiText, 1, true)
 	c.text(p.x(spot), p.btm+18, 11, true, uiText, "middle", "now "+fmtALE(priceMicro))
 	if cost > 0 {
-		be := breakeven(s, cost/qty)
-		if be > lo && be < hi {
-			c.circle(p.x(be), p.y(0), 4, uiText)
-			c.text(p.x(be)+8, p.y(0)+16, 10, false, uiMuted, "start", "breakeven "+trimFloat(be))
+		bes := []float64{breakeven(s, cost/qty)}
+		if s.IsFly {
+			bes = append(bes, 2*float64(s.K)-bes[0])
+		}
+		for _, be := range bes {
+			if be > lo && be < hi {
+				c.circle(p.x(be), p.y(0), 4, uiText)
+				c.text(p.x(be)+8, p.y(0)+16, 10, false, uiMuted, "start", "breakeven "+trimFloat(be))
+			}
 		}
 	}
 	if atMicro > 0 {
@@ -362,4 +367,55 @@ func atoi(s string) int64 {
 		n = n*10 + int64(c-'0')
 	}
 	return n
+}
+
+// realizedVol is the standard deviation of ALE's log returns per bell over
+// the last n bells, and how many returns it used.
+func realizedVol(n int64) (float64, int) {
+	from := currentTick - n
+	if from < 0 {
+		from = 0
+	}
+	prev := priceAt(from)
+	var rets []float64
+	history.Iterate(padTick(from+1), padTick(currentTick+1), func(_ string, v any) bool {
+		px := float64(v.(TickRecord).PriceMicro) / microPerALE
+		rets = append(rets, math.Log(px/prev))
+		prev = px
+		return false
+	})
+	if len(rets) < 2 {
+		return 0, len(rets)
+	}
+	var mean, ss float64
+	for _, r := range rets {
+		mean += r
+	}
+	mean /= float64(len(rets))
+	for _, r := range rets {
+		ss += (r - mean) * (r - mean)
+	}
+	return math.Sqrt(ss / float64(len(rets)-1)), len(rets)
+}
+
+// volCard compares how much ALE actually moved with the volatility the
+// house prices at: the one number an options trader watches.
+func volCard() string {
+	rv, n := realizedVol(volWindow)
+	c := newCanvas(720, 120)
+	rvText, rvColor := "–", uiMuted
+	if n >= 2 {
+		rvText = trimFloat(rv*100) + "%"
+		rvColor = uiBlue
+		if rv > sigma*(1+volSpread) {
+			rvColor = uiDown
+		} else if rv < sigma*(1-volSpread) {
+			rvColor = uiUp
+		}
+	}
+	c.tiles(14, 76, []string{"Realized, last " + itoa(int64(n)) + " bells", "True volatility", "House sells at", "House buys at"},
+		[]string{rvText, trimFloat(sigma*100) + "%", trimFloat(sigma*(1+volSpread)*100) + "%", trimFloat(sigma*(1-volSpread)*100) + "%"},
+		[]string{rvColor, uiText, uiAmber, uiAmber})
+	c.text(18, 110, 11, false, uiMuted, "start", "Volatility per bell. Calm bets win when ALE moves less than priced; up and down bets love big moves.")
+	return c.image("volatility desk")
 }

@@ -218,7 +218,7 @@ func renderAbout(_ *mux.Request) string {
 
 // renderLearn teaches options with this market's live numbers.
 func renderLearn(_ *mux.Request) string {
-	s := pickSide(true)
+	s := pickSide("up")
 	if s == nil {
 		return "# 📖 Learn\n\nThe bar is restocking: come back after the next bell.\n"
 	}
@@ -232,7 +232,7 @@ func renderLearn(_ *mux.Request) string {
 	pv := float64(pointValue) / 1e6
 
 	var b strings.Builder
-	b.WriteString("# 📖 Options 101, with live numbers\n\nFive short lessons. Every number below comes from the market right now.\n\n")
+	b.WriteString("# 📖 Options 101, with live numbers\n\nSix short lessons. Every number below comes from the market right now.\n\n")
 
 	b.WriteString("## 1. A call spread is a capped bet that the price goes up\n\n")
 	b.WriteString(ufmt.Sprintf("Take **%s**, expiring at %s. If ALE ends at or below %d, it pays nothing. Above %d, it pays %s GNOT per point, up to %s GNOT once ALE reaches %d. Today it costs %s GNOT. That is all you can lose.\n\n",
@@ -251,7 +251,15 @@ func renderLearn(_ *mux.Request) string {
 	b.WriteString(ufmt.Sprintf("ALE's true volatility is %s%% per tick, so the fair price is %s GNOT. The house sells at a slightly higher volatility (ask %s GNOT) and buys back at a lower one (bid %s GNOT). The gap is the house's only edge, and it is printed on every quote.\n\n",
 		trimFloat(sigma*100), trimFloat4(mid*pv), fmtGNOT(ask), fmtGNOT(bid)))
 
-	b.WriteString("## 5. Why you can trust the dice\n\n")
+	if f := pickSide("calm"); f != nil {
+		fa, _ := quote(f)
+		fg := seriesGreeks(f, S, sigma, float64(ticksLeft(f)))
+		b.WriteString("## 5. Betting on calm: the butterfly\n\n")
+		b.WriteString(ufmt.Sprintf("**%s** is a butterfly: it buys the %d–%d call spread and sells the %d–%d one, so it pays most if ALE ends right at %d and nothing outside %d–%d. It costs %s GNOT for up to %s GNOT. Its vega is %s: unlike the up and down bets, it *loses* value when volatility rises. You are betting that ALE moves less than the house's %s%% per bell. The [volatility desk](%s) shows how much it really moved lately.\n\n",
+			label(f), 2*f.K-f.L, f.K, f.K, f.L, f.K, 2*f.K-f.L, f.L, fmtGNOT(fa), fmtGNOT(f.MaxPayout()), trimFloat4(fg.Vega), trimFloat(sigma*100), link("")))
+	}
+
+	b.WriteString("## 6. Why you can trust the dice\n\n")
 	b.WriteString(ufmt.Sprintf("Before the first trade, the barkeep published one hash, `%s…`. Each bell reveals a value whose sha256 is the previous one, and the realm checks it. The latest reveal is `%s…`. The whole future was fixed in advance and every step can be re-checked on the [Verify](%s) page.\n\n",
 		anchor[:16], lastReveal[:16], link("verify")))
 

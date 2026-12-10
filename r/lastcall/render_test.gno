@@ -37,7 +37,7 @@ func TestRender_EveryPageRenders(cur realm, t *testing.T) {
 		"leaderboard":                        "Realized P&L",
 		"verify":                             "| ✓ |",
 		"verify/2":                           "| Check | ✓ |",
-		"learn":                              "## 5. Why you can trust the dice",
+		"learn":                              "## 6. Why you can trust the dice",
 		"about":                              "Trust model, honestly",
 		"nope":                               "Nothing on tap here",
 	}

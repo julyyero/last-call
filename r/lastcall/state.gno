@@ -9,7 +9,7 @@ import (
 
 var (
 	vaultAddr address // this realm's address, captured in init
-	webPath   string  // this realm's gnoweb path, e.g. /r/g1.../lastcall/v2
+	webPath   string  // this realm's gnoweb path, e.g. /r/g1.../lastcall/v3
 
 	currentTick    int64
 	lastReveal     = anchor

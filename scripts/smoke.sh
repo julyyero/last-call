@@ -2,7 +2,7 @@
 # Smoke test against a live deployment from a throwaway key:
 # render the Pit, buy 1 contract, sell it back. Claim is checked later by hand
 # (or by Barnaby) once a series expires.
-# Usage: REALM_PATH=gno.land/r/g1.../lastcall/v2 KEY=smoke scripts/smoke.sh
+# Usage: REALM_PATH=gno.land/r/g1.../lastcall/v3 KEY=smoke scripts/smoke.sh
 set -euo pipefail
 REMOTE="${REMOTE:-https://rpc.onyx.testnets.gno.land:443}"
 CHAIN_ID="${CHAIN_ID:-onyx-1}"

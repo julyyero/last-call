@@ -6,9 +6,9 @@
 
 **Description:**
 
-Last Call is an options pit that lives entirely in one Gno realm. You bet on ALE, a simulated asset, with capped call and put spreads: pick "ALE goes up" or "ALE goes down", sign once with Adena, and watch your position in a portfolio page with live P&L and Greeks. Or take the other side: deposit GNOT for house shares, earn the spread on every bet and carry the risk when traders win. Try it with faucet GNOT: [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v2](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v2).
+Last Call is an options pit that lives entirely in one Gno realm. You bet on ALE, a simulated asset, with capped call spreads, put spreads and butterflies: pick "ALE goes up", "goes down" or "stays calm", sign once with Adena, and watch your position in a portfolio page with live P&L and Greeks. Or take the other side: deposit GNOT for house shares, earn the spread on every bet and carry the risk when traders win. Try it with faucet GNOT: [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3).
 
-What is technically interesting: a reusable Black-Scholes package (`p/optmath`, tested against scipy) running on Gno's deterministic floats; a price path committed by a hash chain before the first trade and checked at every tick; a "last call" that closes trading before each reveal, so nobody can trade on the next price; a vault that reserves every position's max payout, with invariants checked after every operation in a 200-tick randomized test; house shares valued by marking every open bet to Black-Scholes, with withdrawals that can never touch the traders' collateral; and a gnoweb UI with SVG charts and a what-if payoff explorer, with no frontend.
+What is technically interesting: a reusable Black-Scholes package (`p/optmath`, tested against scipy) running on Gno's deterministic floats; a price path committed by a hash chain before the first trade and checked at every tick; a "last call" that closes trading before each reveal, so nobody can trade on the next price; a vault that reserves every position's max payout, with invariants checked after every operation in a 200-tick randomized test; house shares valued by marking every open bet to Black-Scholes, with withdrawals that can never touch the traders' collateral; a volatility desk comparing realized and priced volatility; and a gnoweb UI with SVG charts and a what-if payoff explorer, with no frontend.
 
 Honest trust model: the operator knows the future price path, so this is a testnet learning tool, not a real-money market.
 
@@ -16,7 +16,7 @@ Next: a real-asset mode behind an oracle interface, and agent trading through gn
 
 **Links:**
 - GitHub: https://github.com/julyyero/last-call
-- Realm (Onyx): [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v2](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v2)
+- Realm (Onyx): [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v3)
 - Package: [https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1](https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1)
 - Demo video: [YouTube unlisted]
 - X thread: [link]

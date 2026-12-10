@@ -1,11 +1,13 @@
 package lastcall
 
-// Series is one listed vertical spread. A call spread K/L (K < L) pays
+// Series is one listed product. A call spread K/L (K < L) pays
 // min(max(S−K, 0), L−K) points at expiry; a put spread K/L (K > L) pays
-// min(max(K−S, 0), K−L).
+// min(max(K−S, 0), K−L); a butterfly centered on K with wings at K ± w
+// (L = K + w) pays max(w − |S−K|, 0): the calmer ALE, the more it pays.
 type Series struct {
 	ID         string // "C100-105@T0012": kind, K, L, expiry tick
 	IsCall     bool
+	IsFly      bool  // butterfly: "ALE stays calm"
 	K, L       int64 // strike and cap (call) or floor (put), in points
 	Expiry     int64 // tick index at which it settles
 	OpenQty    int64 // contracts held by traders
@@ -17,7 +19,7 @@ type Series struct {
 
 // Width is the max payout of one contract, in points.
 func (s *Series) Width() int64 {
-	if s.IsCall {
+	if s.IsCall || s.IsFly {
 		return s.L - s.K
 	}
 	return s.K - s.L

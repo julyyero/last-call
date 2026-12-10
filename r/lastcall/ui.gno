@@ -154,6 +154,10 @@ func chanceAbove(s *Series, x float64) float64 {
 
 // chanceToPay is the probability that s pays anything at all.
 func chanceToPay(s *Series) float64 {
+	if s.IsFly {
+		w := float64(s.L - s.K)
+		return chanceAbove(s, float64(s.K)-w) - chanceAbove(s, float64(s.K)+w)
+	}
 	if s.IsCall {
 		return chanceAbove(s, float64(s.K))
 	}
@@ -164,6 +168,9 @@ func chanceToPay(s *Series) float64 {
 // their premium back.
 func breakeven(s *Series, ask int64) float64 {
 	pts := float64(ask) / float64(pointValue)
+	if s.IsFly {
+		return float64(s.L) - pts // upper breakeven; the lower one mirrors it around K
+	}
 	if s.IsCall {
 		return float64(s.K) + pts
 	}
@@ -172,6 +179,9 @@ func breakeven(s *Series, ask int64) float64 {
 
 func chanceToProfit(s *Series, ask int64) float64 {
 	be := breakeven(s, ask)
+	if s.IsFly {
+		return chanceAbove(s, 2*float64(s.K)-be) - chanceAbove(s, be)
+	}
 	if s.IsCall {
 		return chanceAbove(s, be)
 	}
@@ -213,7 +223,15 @@ func trimFloat1(v float64) string {
 }
 
 func upDown(isCall bool) (arrow, color string) {
-	if isCall {
+	return kindMark(&Series{IsCall: isCall})
+}
+
+// kindMark is the arrow and color of a product: up, down or calm.
+func kindMark(s *Series) (arrow, color string) {
+	if s.IsFly {
+		return "◆", uiBlue
+	}
+	if s.IsCall {
 		return "▲", uiUp
 	}
 	return "▼", uiDown
@@ -222,7 +240,7 @@ func upDown(isCall bool) (arrow, color string) {
 // ticket is the card of one bet: what you pay, what you can win, the odds.
 func ticket(s *Series, title string) string {
 	ask, _ := quote(s)
-	arrow, color := upDown(s.IsCall)
+	arrow, color := kindMark(s)
 	c := newCanvas(360, 214)
 	c.rect(0, 0, 360, 6, 3, color)
 	c.text(20, 38, 15, true, color, "start", arrow+" "+title)
@@ -241,6 +259,9 @@ func ticket(s *Series, title string) string {
 }
 
 func betSentence(s *Series) string {
+	if s.IsFly {
+		return ufmt.Sprintf("ALE ends between %d and %d", 2*s.K-s.L, s.L)
+	}
 	if s.IsCall {
 		return ufmt.Sprintf("ALE ends above %d", s.K)
 	}
@@ -258,4 +279,24 @@ func expiryETA(expiry int64) string {
 		blocks = (left - 1) * tickBlocks
 	}
 	return approxTime(blocks)
+}
+
+// breakevenText shows the breakeven, or both of them for a butterfly.
+func breakevenText(s *Series, ask int64) string {
+	be := breakeven(s, ask)
+	if s.IsFly {
+		return trimFloat(2*float64(s.K)-be) + "–" + trimFloat(be)
+	}
+	return trimFloat(be)
+}
+
+// dot is the emoji used for a product in markdown tables.
+func dot(s *Series) string {
+	switch {
+	case s.IsFly:
+		return "🔵"
+	case s.IsCall:
+		return "🟢"
+	}
+	return "🔴"
 }

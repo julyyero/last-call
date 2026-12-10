@@ -39,6 +39,19 @@ func listSeries(ticksAhead int64) {
 	addSeries(true, atm+step, atm+2*step, expiry)
 	addSeries(false, atm, atm-step, expiry)
 	addSeries(false, atm-step, atm-2*step, expiry)
+	addFly(atm, step, expiry)
+}
+
+// addFly lists the butterfly centered on k with wings k ± w.
+func addFly(k, w, expiry int64) {
+	if k-w < 1 {
+		return
+	}
+	id := ufmt.Sprintf("F%d-%d@T%s", k-w, k+w, padN(expiry, 4))
+	if series.Has(id) {
+		return
+	}
+	indexSeries(&Series{ID: id, IsFly: true, K: k, L: k + w, Expiry: expiry})
 }
 
 func addSeries(isCall bool, k, l, expiry int64) {
@@ -49,7 +62,12 @@ func addSeries(isCall bool, k, l, expiry int64) {
 	if series.Has(id) {
 		return
 	}
-	series.Set(id, &Series{ID: id, IsCall: isCall, K: k, L: l, Expiry: expiry})
+	indexSeries(&Series{ID: id, IsCall: isCall, K: k, L: l, Expiry: expiry})
+}
+
+func indexSeries(s *Series) {
+	series.Set(s.ID, s)
+	expiry := s.Expiry
 	var ids *avl.Tree
 	if v := byExpiry.Get(padTick(expiry)); v != nil {
 		ids = v.(*avl.Tree)
@@ -57,7 +75,7 @@ func addSeries(isCall bool, k, l, expiry int64) {
 		ids = avl.NewTree()
 		byExpiry.Set(padTick(expiry), ids)
 	}
-	ids.Set(id, true)
+	ids.Set(s.ID, true)
 }
 
 func seriesID(isCall bool, k, l, expiry int64) string {
@@ -104,6 +122,11 @@ func fairValueAt(s *Series, S, vol float64) float64 {
 // spreadValue is the Black-Scholes value in points of the series at spot S,
 // volatility vol and T ticks before expiry.
 func spreadValue(s *Series, S, vol, T float64) float64 {
+	if s.IsFly {
+		w := float64(s.L - s.K)
+		k := float64(s.K)
+		return optmath.CallSpread(S, k-w, k, vol, T) - optmath.CallSpread(S, k, k+w, vol, T)
+	}
 	if s.IsCall {
 		return optmath.CallSpread(S, float64(s.K), float64(s.L), vol, T)
 	}
@@ -127,6 +150,17 @@ func quote(s *Series) (ask, bid int64) {
 	return ask, bid
 }
 
+// seriesGreeks are the Greeks of one contract, in points.
+func seriesGreeks(s *Series, S, vol, T float64) optmath.Greeks {
+	if s.IsFly {
+		k, w := float64(s.K), float64(s.L-s.K)
+		a := optmath.SpreadGreeks(true, S, k-w, k, vol, T)
+		b := optmath.SpreadGreeks(true, S, k, k+w, vol, T)
+		return optmath.Greeks{Delta: a.Delta - b.Delta, Gamma: a.Gamma - b.Gamma, Vega: a.Vega - b.Vega, Theta: a.Theta - b.Theta}
+	}
+	return optmath.SpreadGreeks(s.IsCall, S, float64(s.K), float64(s.L), vol, T)
+}
+
 // midValue is the fair value of one contract in ugnot (for display).
 func midValue(s *Series) int64 {
 	return int64(math.Round(fairValue(s, sigma) * float64(pointValue)))
@@ -136,7 +170,13 @@ func midValue(s *Series) int64 {
 // rounded down to the ugnot.
 func intrinsicPayout(s *Series, pxMicro int64) int64 {
 	var diffMicro int64
-	if s.IsCall {
+	if s.IsFly {
+		dist := pxMicro - s.K*microPerALE
+		if dist < 0 {
+			dist = -dist
+		}
+		diffMicro = s.Width()*microPerALE - dist
+	} else if s.IsCall {
 		diffMicro = pxMicro - s.K*microPerALE
 	} else {
 		diffMicro = s.K*microPerALE - pxMicro

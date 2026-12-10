@@ -23,11 +23,11 @@ addpkg() { # path dir gas
 if [[ "${SKIP_PKG:-}" != "1" ]]; then
   addpkg "gno.land/p/$ADMIN_ADDR/optmath/v1" "$OUT/p/optmath" "$GAS_PKG"
 fi
-addpkg "gno.land/r/$ADMIN_ADDR/lastcall/v2" "$OUT/r/lastcall" "$GAS_REALM"
-echo "deployed: gno.land/r/$ADMIN_ADDR/lastcall/v2"
+addpkg "gno.land/r/$ADMIN_ADDR/lastcall/v3" "$OUT/r/lastcall" "$GAS_REALM"
+echo "deployed: gno.land/r/$ADMIN_ADDR/lastcall/v3"
 
 if [[ -n "${FUND_UGNOT:-}" ]]; then
-  gnokey maketx call -pkgpath "gno.land/r/$ADMIN_ADDR/lastcall/v2" -func Deposit -send "${FUND_UGNOT}ugnot" \
+  gnokey maketx call -pkgpath "gno.land/r/$ADMIN_ADDR/lastcall/v3" -func Deposit -send "${FUND_UGNOT}ugnot" \
     -gas-wanted 20000000 -gas-fee 20000ugnot -chainid "$CHAIN_ID" -remote "$REMOTE" -broadcast "$KEY"
   echo "deposited into the house: $FUND_UGNOT ugnot"
 fi
