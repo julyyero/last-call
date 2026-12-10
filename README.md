@@ -2,8 +2,8 @@
 
 **An options pit inside the Gnome Tavern.** Trade call and put spreads on ALE, a simulated market whose entire future was sealed on-chain before the first trade. Black-Scholes pricing in pure Gno, live Greeks, payoff charts and a five-minute Options 101, all rendered by the realm itself in gnoweb. No frontend, no server, no oracle.
 
-- **Live on the Onyx testnet:** _link added at deploy_ (`gno.land/r/<admin>/lastcall/v1`)
-- **Pricing package:** _link added at deploy_ (`gno.land/p/<admin>/optmath/v1`)
+- **Live on the Onyx testnet:** [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v1](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v1)
+- **Pricing package:** [https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1](https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1)
 - **Demo video:** _link added after recording_
 
 <!-- GIF of the pit goes here: docs/media/pit.gif -->
