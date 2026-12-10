@@ -507,7 +507,10 @@ async function route(quiet = false) {
   const page = parts[0] || "home";
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (page === "bet" ? "home" : page)));
   try {
-    if (!state.m || Date.now() - state.fetchedAt > 10_000) await loadMarket();
+    if (!state.m || Date.now() - state.fetchedAt > 10_000) {
+      // Keep showing the last good snapshot if the node blinks mid-visit.
+      try { await loadMarket(); } catch (e) { if (!state.m) throw e; }
+    }
     let html;
     if (page === "bet") html = betPage(decodeURIComponent(parts[1] || ""));
     else if (page === "house") html = await housePage();
