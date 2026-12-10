@@ -93,7 +93,17 @@ func isTradable(s *Series) bool {
 
 // fairValue is the spread value in points at volatility vol.
 func fairValue(s *Series, vol float64) float64 {
-	S, T := spotALE(), float64(ticksLeft(s))
+	return fairValueAt(s, spotALE(), vol)
+}
+
+// fairValueAt is the spread value in points if ALE were at S now.
+func fairValueAt(s *Series, S, vol float64) float64 {
+	return spreadValue(s, S, vol, float64(ticksLeft(s)))
+}
+
+// spreadValue is the Black-Scholes value in points of the series at spot S,
+// volatility vol and T ticks before expiry.
+func spreadValue(s *Series, S, vol, T float64) float64 {
 	if s.IsCall {
 		return optmath.CallSpread(S, float64(s.K), float64(s.L), vol, T)
 	}

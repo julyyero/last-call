@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploys p/optmath then r/lastcall under the admin's namespace.
-# Usage: ADMIN_ADDR=g1... KEEPER_ADDR=g1... ANCHOR=<hex> scripts/deploy.sh
+# Usage: ADMIN_ADDR=g1... KEEPER_ADDR=g1... BOT_ADDR=g1... ANCHOR=<hex> scripts/deploy.sh
 # Optional: REMOTE, CHAIN_ID, KEY (gnokey key name), GAS_PKG, GAS_REALM.
 # gnokey asks for the key's password for each transaction.
 set -euo pipefail

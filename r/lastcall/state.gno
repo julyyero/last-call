@@ -2,12 +2,14 @@ package lastcall
 
 import (
 	"chain/runtime"
+	"strings"
 
 	"gno.land/p/nt/avl/v0"
 )
 
 var (
 	vaultAddr address // this realm's address, captured in init
+	webPath   string  // this realm's gnoweb path, e.g. /r/g1.../lastcall/v1
 
 	currentTick    int64
 	lastReveal     = anchor
@@ -30,6 +32,7 @@ var (
 
 func init(cur realm) {
 	vaultAddr = cur.Address()
+	webPath = strings.TrimPrefix(cur.PkgPath(), "gno.land")
 	lastTickHeight = runtime.ChainHeight()
 	listSeries(firstExpiry)
 	listSeries(shortExpiry)

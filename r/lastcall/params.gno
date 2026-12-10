@@ -42,6 +42,9 @@ const (
 	// late scheduled keeper never triggers refunds by accident.
 	haltAfterTicksMissed int64 = 72
 
+	// blockSeconds is the approximate block time, for display only.
+	blockSeconds = 3.7
+
 	// denom is the only coin the market accepts.
 	denom = "ugnot"
 )
@@ -53,8 +56,10 @@ const (
 const anchor = "f35faa1d4d299f7db6fe94c422407b45acb6b8075981a1f4e6076439a3dc332c"
 
 // adminAddr and keeperAddr are replaced by the real keys at deploy time.
-// They may not trade: the operator knows the future price path.
+// They may not trade, a courtesy rule only: see the threat model.
+// botAddr is Barnaby, the labeled demo bot, excluded from user numbers.
 const (
 	adminAddr  address = "g1lastcalladminxxxxxxxxxxxxxxxxxxxxxxxx"
 	keeperAddr address = "g1lastcallkeeperxxxxxxxxxxxxxxxxxxxxxxx"
+	botAddr    address = "g1lastcallbarnabyxxxxxxxxxxxxxxxxxxxxxx"
 )
