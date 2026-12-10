@@ -161,7 +161,7 @@ function payoffChart(s, S, ask) {
   const curve = pts.map(([v, p]) => `${x(v).toFixed(1)},${y(p).toFixed(1)}`).join(" ");
   const area = `${x(a)},${y(0)} ${curve} ${x(b)},${y(0)}`;
   const be = s.f ? [s.k - w + ask / CONFIG.pointValue, s.k + w - ask / CONFIG.pointValue] : [s.c ? s.k + ask / CONFIG.pointValue : s.k - ask / CONFIG.pointValue];
-  const lbl = (v, txt, yy, anchor = "middle") => `<text x="${x(v)}" y="${yy}" text-anchor="${anchor}" font-family="Inter" font-weight="600" font-size="13" fill="#f3eee3">${txt}</text>`;
+  const lbl = (v, txt, yy, anchor = "middle", dx = 0) => `<text x="${x(v) + dx}" y="${yy}" text-anchor="${anchor}" font-family="Inter" font-weight="600" font-size="13" fill="#f3eee3">${txt}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Profit or loss of one ticket at expiry, by ale price">
     <defs><clipPath id="win"><rect x="0" y="0" width="${W}" height="${y(0)}"/></clipPath><clipPath id="lose"><rect x="0" y="${y(0)}" width="${W}" height="${H}"/></clipPath>
     <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" fill="#f3eee3" opacity=".35"/></pattern></defs>
@@ -170,7 +170,9 @@ function payoffChart(s, S, ask) {
     <line x1="0" y1="${y(0)}" x2="${W}" y2="${y(0)}" stroke="#f3eee3" stroke-width="2"/>
     <rect x="${x(S) - 4}" y="0" width="8" height="${H - bottom + 8}" fill="#3a4bff"/>
     <text x="${x(S) + 10}" y="16" font-family="Inter" font-weight="600" font-size="13" fill="#f3eee3">NOW ${S.toFixed(2)}</text>
-    ${be.map((v) => lbl(v, `break-even ${v.toFixed(1)}`, H - 6)).join("")}
+    ${be.length === 2
+      ? lbl(be[0], `break-even ${be[0].toFixed(1)}`, H - 6, "end", 4) + lbl(be[1], `${be[1].toFixed(1)}`, H - 6, "start", -4)
+      : lbl(be[0], `break-even ${be[0].toFixed(1)}`, H - 6)}
     <text x="4" y="${y(maxP) - 8}" font-family="Archivo Black" font-size="15" fill="#e8ff3a">+${gnot(maxP)} GNOT</text>
     <text x="${W - 4}" y="${y(minP) + 18}" text-anchor="end" font-family="Archivo Black" font-size="15" fill="#f3eee3">−${gnot(ask)} GNOT</text>
   </svg>`;
