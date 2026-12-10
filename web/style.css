@@ -129,6 +129,25 @@ main { min-height: 70vh; }
 
 .empty { border: var(--line); padding: 28px; font-size: 17px; }
 
+/* Learn */
+.learn .lead { font-size: 20px; max-width: 34em; margin: 0 0 10px; }
+.lesson { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 24px; border-top: var(--line); padding: 26px 0 8px; margin-top: 28px; }
+.lesson .num { font: 400 72px/0.85 var(--ab); color: var(--blue); }
+.lesson h2 { font: 400 clamp(26px, 3vw, 36px)/1.05 var(--ab); margin: 0 0 12px; letter-spacing: -0.02em; }
+.lesson p, .lesson li { max-width: 42em; font-size: 17px; }
+.lesson ul { padding-left: 20px; }
+.example { background: var(--yellow); border: var(--line); padding: 16px 18px; max-width: 42em; font-size: 16px; }
+.shapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 8px; }
+.shapes b { display: block; font: 400 20px var(--ab); margin-top: 6px; }
+.shapes span { font-size: 15px; }
+.gloss td:first-child { width: 160px; }
+.docs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: var(--line); }
+.docs a { padding: 18px; text-decoration: none; border-right: var(--line); border-bottom: var(--line); margin: 0 -2px -2px 0; }
+.docs a:hover { background: var(--yellow); }
+.docs b { display: block; font: 400 18px var(--ab); color: var(--blue); }
+.docs span { font-size: 14px; }
+@media (max-width: 820px) { .lesson { grid-template-columns: 1fr; gap: 6px; } .shapes, .docs { grid-template-columns: 1fr; } }
+
 /* Footer, toast */
 .foot { background: var(--cream); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 28px var(--gutter); border-top: var(--line); font-size: 14px; margin-top: 64px; }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); background: var(--ink); color: var(--yellow); padding: 14px 22px; font: 400 15px var(--ab); border: 2px solid var(--yellow); transition: transform .25s, visibility .25s; max-width: 90vw; z-index: 20; visibility: hidden; }

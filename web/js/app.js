@@ -383,6 +383,82 @@ async function boardPage() {
     <p class="note" style="color:var(--ink)">Realized result counts tickets sold or collected. Open tickets count once they close.</p></div>`;
 }
 
+
+// ---------- learn
+
+function shape(kindName) {
+  const paths = {
+    up: "10,70 60,70 110,20 150,20",
+    down: "10,20 50,20 100,70 150,70",
+    calm: "10,70 45,70 80,20 115,70 150,70",
+  };
+  const fill = { up: "#1a2bd6", down: "#111", calm: "#e8ff3a" }[kindName];
+  return `<svg viewBox="0 0 160 84" width="160" height="84" aria-hidden="true"><polygon points="10,70 ${paths[kindName]} 150,70" fill="${fill}"/><polyline points="${paths[kindName]}" fill="none" stroke="#111" stroke-width="3"/><line x1="4" y1="70" x2="156" y2="70" stroke="#111" stroke-width="2"/></svg>`;
+}
+
+function learnPage() {
+  const m = state.m;
+  const f = featured(m);
+  const S = px(m.px);
+  const ex = f?.up;
+  const lesson = (n, title, body) => `<section class="lesson"><div class="num">${n}</div><div><h2>${title}</h2>${body}</div></section>`;
+  const repo = "https://github.com/julyyero/last-call/blob/main";
+  return `<div class="wrap learn">
+    <div class="kicker">Learn</div>
+    <h1 class="ab" style="font-size:clamp(48px,7vw,96px);line-height:.9;color:var(--blue);margin:6px 0 10px;letter-spacing:-.04em">OPTIONS,<br>IN FIVE MINUTES.</h1>
+    <p class="lead">No finance background needed. Every number on this page is live from the chain.</p>
+
+    ${lesson(1, "A ticket is a bet with a capped loss", `<p>You pay a small price now, the <b>premium</b>. At a chosen future bell, the <b>expiry</b>, the ticket pays out depending on where ale ends. The most you can lose is what you paid. The most you can win is ${gnot(CONFIG.pointValue * 5, 2)} GNOT per ticket.</p>
+      ${ex ? `<div class="example">Right now ale is at <b>${S}</b>. A <b>goes up</b> ticket for bell ${ex.exp} costs <b>${gnot(ex.ask)} GNOT</b>. If ale ends at ${ex.k + 2} it pays ${gnot(payout(ex, ex.k + 2))}; at ${ex.l} or more it pays the full ${gnot(maxPay(ex), 2)}; at ${ex.k} or less it pays nothing.</div>` : ""}`)}
+
+    ${lesson(2, "Three bets, three shapes", `<p>The shape shows what one ticket pays depending on where ale ends. Left is low, right is high.</p>
+      <div class="shapes">
+        <div>${shape("up")}<b>Goes up</b><span>A call spread. Pays more the higher ale ends, up to a cap.</span></div>
+        <div>${shape("down")}<b>Goes down</b><span>A put spread. Pays more the lower ale ends, down to a floor.</span></div>
+        <div>${shape("calm")}<b>Stays calm</b><span>A butterfly. Pays the most if ale ends exactly in the middle, nothing if it wanders off.</span></div>
+      </div>`)}
+
+    ${lesson(3, "Where the price of ale comes from", `<p>Every bell, roughly every ${Math.round((TICK_BLOCKS * state.bs) / 60)} minutes, the keeper reveals one link of a <b>hash chain</b>. The link is hashed into a random number, and that number moves ale by a random step: about 2% per bell, up or down, the same model banks use for stock prices (geometric Brownian motion).</p>
+      <p>The trick: the whole chain was built backwards from a secret seed, and only its end, the <b>anchor</b>, was published on-chain before the first bell. Each new link must hash to the previous one, so the keeper can't choose the next price, only reveal it. <a href="#/verify">Watch your browser check every link</a>.</p>`)}
+
+    ${lesson(4, "How tickets are priced", `<p>Because the true volatility of ale is known (2% per bell), the fair price of each ticket is given exactly by the <b>Black-Scholes</b> formula, computed on-chain in pure code. The house sells a little above fair value and buys back a little below. That gap, the <b>spread</b>, is how the house earns.</p>
+      <p>Two things make a ticket more expensive: being close to winning already, and having lots of time left, since more time means more chances to move. As the expiry gets closer, a ticket that is not winning loses value fast. Traders call that <b>theta</b>.</p>`)}
+
+    ${lesson(5, "Be the house", `<p>Every ticket is paid from one vault. Anyone can deposit GNOT and receive <b>shares</b> of it. When bettors lose, the vault grows and each share is worth more. When they win, shares pay them. The house currently holds <b>${gnot(m.vault, 1)} GNOT</b>, and one share is worth <b>${(m.eq / m.shares).toFixed(3)}</b>.</p>
+      <p>Withdrawals wait while bets are exposed to a late bell, so nobody can leave the house knowing a price the others don't. <a href="#/house">Open the house</a>.</p>`)}
+
+    ${lesson(6, "Why you can trust it", `<ul>
+      <li><b>Prices can't be picked.</b> The full path was committed before anyone traded.</li>
+      <li><b>Winners always get paid.</b> When you buy, the vault locks the maximum your ticket could ever pay. It can't sell a ticket it can't cover.</li>
+      <li><b>Your money can't get stuck.</b> If the keeper disappears for long enough, anyone can call Abandon and every open ticket is refunded.</li>
+      <li><b>Everything is open.</b> The code runs on chain, and every rule is in the source.</li>
+    </ul>`)}
+
+    <section class="sec"><h2>Words you'll see</h2>
+      <table class="tbl gloss"><tbody>
+        <tr><td><b>Bell</b></td><td>One step of the market. Ale moves once per bell.</td></tr>
+        <tr><td><b>Strike</b></td><td>The price a ticket is about: "above 100" has a strike of 100.</td></tr>
+        <tr><td><b>Expiry</b></td><td>The bell at which a ticket settles and pays.</td></tr>
+        <tr><td><b>Premium</b></td><td>What you pay for a ticket.</td></tr>
+        <tr><td><b>Sell-back</b></td><td>What the house pays to buy your ticket back before expiry.</td></tr>
+        <tr><td><b>Chance it pays</b></td><td>The model's probability that the ticket pays anything at all.</td></tr>
+        <tr><td><b>Break-even</b></td><td>The price where the payout equals what you paid.</td></tr>
+      </tbody></table>
+    </section>
+
+    <section class="sec"><h2>Go deeper</h2>
+      <div class="docs">
+        <a href="${CONFIG.explorer}/${CONFIG.realm.replace(/^gno\.land\//, "")}:learn" target="_blank" rel="noopener"><b>Options 101 with Greeks</b><span>The realm's own six lessons, rendered on chain</span></a>
+        <a href="${repo}/docs/ARCHITECTURE.md" target="_blank" rel="noopener"><b>Architecture</b><span>How the realm, keeper and pricing package fit</span></a>
+        <a href="${repo}/docs/INVARIANTS.md" target="_blank" rel="noopener"><b>Invariants</b><span>The rules the code checks on every trade</span></a>
+        <a href="${repo}/docs/THREAT_MODEL.md" target="_blank" rel="noopener"><b>Threat model</b><span>What could go wrong, and what stops it</span></a>
+        <a href="${repo}/README.md" target="_blank" rel="noopener"><b>README</b><span>The full project, start to finish</span></a>
+        <a href="#/verify"><b>Verify the dice</b><span>Recompute the hash chain in your browser</span></a>
+      </div>
+    </section>
+  </div>`;
+}
+
 // ---------- verify: recompute the hash chain in the browser
 
 const hexToBytes = (h) => Uint8Array.from(h.match(/../g).map((b) => parseInt(b, 16)));
@@ -435,6 +511,7 @@ async function route() {
     else if (page === "me") html = await mePage(parts[1]);
     else if (page === "board") html = await boardPage();
     else if (page === "verify") html = verifyPage();
+    else if (page === "learn") html = learnPage();
     else html = homePage();
     app.innerHTML = html;
     document.body.style.background = page === "bet" ? "#111" : page === "house" ? "#1a2bd6" : "";
