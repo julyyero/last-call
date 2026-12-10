@@ -12,7 +12,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--cream); color: var(--ink); font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+body { overflow-x: hidden; background: var(--cream); color: var(--ink); font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 .ab { font-family: var(--ab); font-weight: 400; letter-spacing: -0.01em; }
 .mono { font-variant-numeric: tabular-nums; }
@@ -41,8 +41,8 @@ main { min-height: 70vh; }
 
 /* Home hero */
 .kicker { font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; }
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; align-items: end; color: var(--blue); }
-.price { font-family: var(--ab); font-size: clamp(84px, 13vw, 190px); line-height: .85; letter-spacing: -0.045em; }
+.hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: end; color: var(--blue); }
+.price { white-space: nowrap; font-family: var(--ab); font-size: clamp(72px, 10.5vw, 170px); line-height: .85; letter-spacing: -0.045em; }
 .hero svg { width: 100%; height: clamp(140px, 18vw, 240px); display: block; }
 .strip { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; border-top: var(--line); border-bottom: var(--line); padding: 10px 0; margin-top: 18px; font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--blue); }
 .strip .warn { color: var(--red); }
