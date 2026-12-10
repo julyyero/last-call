@@ -30,7 +30,7 @@ func TestRender_EveryPageRenders(cur realm, t *testing.T) {
 	marketWithActivity(cur, t)
 	pages := map[string]string{
 		"":                                   "## Pick a side",
-		"series/C100-105@T0012":              "### Greeks",
+		"series/C100-105@T0012":              "## Greeks",
 		"series/C100-105@T0012?qty=5&at=104": "What if ALE ends at 104.00?",
 		"trader/" + alice.String():           "Realized P&L",
 		"house":                              "Free liquidity",

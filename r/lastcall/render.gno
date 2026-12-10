@@ -42,19 +42,23 @@ func page(body func(*mux.Request) string) mux.HandlerFunc {
 
 func header() string {
 	nav := []string{
-		"[🍺 Pit](" + link("") + ")",
-		"[📒 Portfolio](" + link("trader/<your-address>") + ")",
-		"[🏦 House](" + link("house") + ")",
-		"[🏆 Leaderboard](" + link("leaderboard") + ")",
-		"[📖 Learn](" + link("learn") + ")",
-		"[🔍 Verify](" + link("verify") + ")",
-		"[ℹ️ About](" + link("about") + ")",
+		"**[🍺 Last Call](" + link("") + ")**",
+		"[Portfolio](" + link("trader/<your-address>") + ")",
+		"[House](" + link("house") + ")",
+		"[Leaderboard](" + link("leaderboard") + ")",
+		"[Learn](" + link("learn") + ")",
+		"[Verify](" + link("verify") + ")",
+		"[About](" + link("about") + ")",
 	}
 	return strings.Join(nav, " · ") + "\n\n" + statusLine() + "\n\n"
 }
 
 func footer() string {
-	return "\n\n---\n\n*Testnet only · prices are simulated · [verify everything](" + link("verify") + ")*\n"
+	return "\n\n---\n\n<gno-columns>\n*Testnet only · prices are simulated · [verify everything](" + link("verify") + ")*\n<gno-columns-sep />\n*[How it works](" + link("about") + ") · [Options 101](" + link("learn") + ")*\n</gno-columns>\n"
+}
+
+func runtimeHeight() int64 {
+	return runtime.ChainHeight()
 }
 
 // statusLine says whether the bar is open, at last call, halted or closed.
@@ -66,10 +70,10 @@ func statusLine() string {
 	case isHalted():
 		return "> [!WARNING]\n> ⚠️ **Halted.** The bell has not rung for " + itoa(haltAfterTicksMissed) + " ticks. Anyone can now call [Abandon](" + txlink.Call("Abandon") + ") to refund every open position."
 	case h >= nextTickHeight():
-		return "> [!NOTE]\n> 🔔 **Bell rung.** Trading is paused until the barkeep reveals tick " + itoa(currentTick+1) + "."
+		return "🔔 **Bell rung** · trading resumes as soon as the barkeep reveals tick " + itoa(currentTick+1) + " · ALE " + fmtALE(priceMicro)
 	default:
 		left := nextTickHeight() - h
-		return "> [!TIP]\n> 🍺 **Bar open.** Last call in " + itoa(left) + " blocks (" + approxTime(left) + "), then the bell rings for tick " + itoa(currentTick+1) + "."
+		return "🟢 **Bar open** · last call for tick " + itoa(currentTick+1) + " in " + approxTime(left) + " · ALE " + fmtALE(priceMicro)
 	}
 }
 
@@ -117,15 +121,10 @@ func explain(s *Series) string {
 }
 
 func expiryText(expiry int64) string {
-	left := expiry - currentTick
-	if left <= 0 {
+	if expiry <= currentTick {
 		return "expired at tick " + itoa(expiry)
 	}
-	blocks := nextTickHeight() - runtime.ChainHeight() + (left-1)*tickBlocks
-	if blocks < 0 {
-		blocks = (left - 1) * tickBlocks
-	}
-	return "tick " + itoa(expiry) + ", " + approxTime(blocks)
+	return "tick " + itoa(expiry) + ", " + expiryETA(expiry)
 }
 
 func approxTime(blocks int64) string {

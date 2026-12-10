@@ -9,7 +9,7 @@ flowchart TB
     B[Barnaby bot] -- "Buy / Claim" --> A
     V[verify.ts] -- "Anchor(), History()" --> A
   end
-  subgraph "gno.land/r/<admin>/lastcall/v1"
+  subgraph "gno.land/r/<admin>/lastcall/v2"
     A[trade.gno / tick.gno] --> ST[(state: series, positions, vault, history)]
     ST --> RD[render.gno, pages*.gno, charts.gno]
   end

@@ -2,7 +2,7 @@
 
 **An options pit inside the Gnome Tavern.** Trade call and put spreads on ALE, a simulated market whose entire future was sealed on-chain before the first trade. Black-Scholes pricing in pure Gno, live Greeks, payoff charts and a five-minute Options 101, all rendered by the realm itself in gnoweb. No frontend, no server, no oracle.
 
-- **Live on the Onyx testnet:** [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v1](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v1)
+- **Live on the Onyx testnet:** [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v2](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v2)
 - **Pricing package:** [https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1](https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1)
 - **Demo video:** _link added after recording_
 
@@ -13,10 +13,10 @@
 1. **Open the Pit.** The price chart, the "Pick a side" cards and the option chain are all one `Render` call.
 2. **Open Learn, lesson 1.** Every number in the lessons comes from the live market.
 3. **Buy one contract.** Click a "Buy" button, sign with [Adena](https://adena.app) on Onyx (testnet GNOT from the [faucet](https://faucet.gno.land)). The link carries the exact cost; quotes only change at bells, so it stays exact.
-4. **Open your portfolio:** `…/lastcall/v1:trader/<your-address>`. You see the position, its value now, your P&L and your delta.
+4. **Open your portfolio:** `…/lastcall/v2:trader/<your-address>`. You see the position, its value now, your P&L and your delta.
 5. **Verify the dice.** Open the Verify page, then from a clone of this repo:
    ```bash
-   REALM_PATH=gno.land/r/<admin>/lastcall/v1 RPC_URL=https://rpc.onyx.testnets.gno.land:443 node keeper/src/verify.ts
+   REALM_PATH=gno.land/r/<admin>/lastcall/v2 RPC_URL=https://rpc.onyx.testnets.gno.land:443 node keeper/src/verify.ts
    ```
    It re-derives every price from the anchor and prints ✓ for each tick (Node 22.18+, `gnokey` on your PATH).
 
@@ -95,7 +95,7 @@ gno test ./p/... ./r/...
 gnodev local -empty-blocks ./p/optmath ./r/lastcall
 ```
 
-Then open http://localhost:8888/r/lastcall/lastcall/v1. To run the keeper locally, see `scripts/build.sh` (it injects the addresses and anchor) and `keeper/src/keeper.ts` (environment variables at the top).
+Then open http://localhost:8888/r/lastcall/lastcall/v2. To run the keeper locally, see `scripts/build.sh` (it injects the addresses and anchor) and `keeper/src/keeper.ts` (environment variables at the top).
 
 ### Deploy
 

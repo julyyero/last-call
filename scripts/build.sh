@@ -20,7 +20,7 @@ touch "$OUT/gnowork.toml"
 
 for f in $(grep -rl 'gno.land/[pr]/lastcall/' "$OUT"); do
   sed -i.bak -e "s#gno.land/p/lastcall/optmath/v1#gno.land/p/$NS/optmath/v1#g" \
-             -e "s#gno.land/r/lastcall/lastcall/v1#gno.land/r/$NS/lastcall/v1#g" "$f"
+             -e "s#gno.land/r/lastcall/lastcall/v2#gno.land/r/$NS/lastcall/v2#g" "$f"
 done
 P="$OUT/r/lastcall/params.gno"
 sed -i.bak -E -e "s#^const anchor = \"[0-9a-f]{64}\"#const anchor = \"$ANCHOR\"#" \

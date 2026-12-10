@@ -12,53 +12,55 @@ import (
 	"gno.land/p/nt/ufmt/v0"
 )
 
-// renderPit is the home page: price, chart, "pick a side" and the chain.
+// renderPit is the home page: the hero card, "pick a side", how it works
+// and the full menu of bets.
 func renderPit(_ *mux.Request) string {
 	var b strings.Builder
-	b.WriteString("# 🍺 Last Call\n\n*The options pit of the Gnome Tavern. Bet on ALE with capped call and put spreads, priced by Black-Scholes in pure Gno. Its whole price path was sealed on-chain before the first trade.*\n\n")
-
-	change := ""
-	if currentTick > 0 {
-		prev := int64(priceAt(currentTick-1) * microPerALE)
-		arrow := "▲"
-		if priceMicro < prev {
-			arrow = "▼"
-		}
-		change = ufmt.Sprintf(" %s %s since the last bell", arrow, fmtPct(priceMicro-prev, prev))
-	}
-	b.WriteString(ufmt.Sprintf("## ALE %s%s · tick %d\n\n", fmtALE(priceMicro), change, currentTick))
-	b.WriteString(priceChart(96) + "\n\n")
+	b.WriteString(heroCard(96) + "\n\n")
+	b.WriteString("*Bet on where **ALE**, a simulated asset, will be in a few bells. Every bet has a fixed cost and a capped win, the house always has the money to pay you, and the whole price path was sealed on-chain before the first trade.*\n\n")
 
 	up, down := pickSide(true), pickSide(false)
 	if up != nil && down != nil {
 		b.WriteString("## Pick a side\n\n<gno-columns>\n")
-		b.WriteString(sideCard("🟢 ALE goes up", up))
+		b.WriteString(sideCard("ALE GOES UP", up))
 		b.WriteString("<gno-columns-sep />\n")
-		b.WriteString(sideCard("🔴 ALE goes down", down))
+		b.WriteString(sideCard("ALE GOES DOWN", down))
 		b.WriteString("</gno-columns>\n\n")
 	}
 
-	b.WriteString("## The chain\n\n")
-	b.WriteString("Prices are per contract, in GNOT. **Ask** is what you pay, **bid** is what the house pays you back. **Δ** is how much the contract gains when ALE rises by 1 point.\n\n")
+	b.WriteString("## How it works\n\n<gno-columns>\n")
+	b.WriteString("**1 · Pick a bet**\n\nUp or down, a level, a deadline. You see the price, the max win and the odds before you pay.\n")
+	b.WriteString("<gno-columns-sep />\n")
+	b.WriteString("**2 · Pay once**\n\nOne click opens a pre-filled transaction: sign it with your wallet. That price is all you can lose.\n")
+	b.WriteString("<gno-columns-sep />\n")
+	b.WriteString("**3 · Sell or collect**\n\nSell back any time before the deadline, or claim your winnings from your portfolio after it.\n")
+	b.WriteString("</gno-columns>\n\n")
+
+	b.WriteString("## The menu\n\n")
+	b.WriteString(ufmt.Sprintf("Prices in GNOT per contract. Each point ALE ends past the level pays %s GNOT, up to the max win. **Odds** is the model's chance that the bet pays something. Tap a bet for its chart and scenarios.\n\n", fmtShort(pointValue)))
 	byExpiry.Iterate(padTick(currentTick+1), "", func(_ string, v any) bool {
-		b.WriteString("### Expires at " + expiryText(firstExpiryOf(v.(*avl.Tree))) + "\n\n")
-		b.WriteString("| Bet | Max win | Ask | Bid | Δ | |\n|---|---|---|---|---|---|\n")
+		e := firstExpiryOf(v.(*avl.Tree))
+		b.WriteString(ufmt.Sprintf("### ⏱ Tick %d · %s\n\n", e, expiryETA(e)))
+		b.WriteString("| Bet | You pay | Max win | Odds | Buy |\n|---|---|---|---|---|\n")
 		v.(*avl.Tree).Iterate("", "", func(id string, _ any) bool {
 			s := getSeries(id)
 			if !isTradable(s) {
 				return false
 			}
-			ask, bid := quote(s)
-			g := optmath.SpreadGreeks(s.IsCall, spotALE(), float64(s.K), float64(s.L), sigma, float64(ticksLeft(s)))
-			b.WriteString(ufmt.Sprintf("| [%s](%s) | %s | %s | %s | %s | [Buy 1](%s) · [Buy 5](%s) |\n",
-				label(s), seriesLink(s), fmtGNOT(s.MaxPayout()), fmtGNOT(ask), fmtGNOT(bid),
-				trimFloat4(g.Delta*float64(pointValue)/1e6), buyLink(s, 1), buyLink(s, 5)))
+			ask, _ := quote(s)
+			dot := "🟢"
+			if !s.IsCall {
+				dot = "🔴"
+			}
+			b.WriteString(ufmt.Sprintf("| %s [%s](%s) | **%s** | %s · %s | %s | [×1](%s) · [×5](%s) |\n",
+				dot, label(s), seriesLink(s), fmtShort(ask), fmtShort(s.MaxPayout()), multiple(s, ask),
+				pct(chanceToPay(s)), buyLink(s, 1), buyLink(s, 5)))
 			return false
 		})
 		b.WriteString("\n")
 		return false
 	})
-	b.WriteString("New to options? Start with [Learn](" + link("learn") + "): five short lessons that use this market's live numbers.\n")
+	b.WriteString("> [!TIP]\n> New to options? [Options 101](" + link("learn") + ") explains everything in five short lessons, with this market's live numbers.\n")
 	return b.String()
 }
 
@@ -93,21 +95,22 @@ func pickSide(isCall bool) *Series {
 
 func sideCard(title string, s *Series) string {
 	ask, _ := quote(s)
-	return ufmt.Sprintf("### %s\n\n**%s** at %s\n\nYou pay **%s GNOT**, you can win up to **%s GNOT**.\n\n<gno-button href=\"%s\" label=\"Buy 1 for %s GNOT\" />\n\n[What could happen?](%s)\n",
-		title, label(s), expiryText(s.Expiry), fmtGNOT(ask), fmtGNOT(s.MaxPayout()),
-		buyLink(s, 1), fmtGNOT(ask), seriesLink(s))
+	return ufmt.Sprintf("%s\n\n<gno-button href=\"%s\" label=\"Buy 1 for %s GNOT\" />\n\n[Scenarios and chart →](%s)\n",
+		ticket(s, title), buyLink(s, 1), fmtShort(ask), seriesLink(s))
 }
 
-// renderSeries shows one series: payoff chart, what-if scenarios, Greeks
-// and trade links. Query: ?qty=1..50 and ?at=<price> (within ±50% of spot).
+// renderSeries shows one series: its key numbers, the profit and loss
+// chart, what-if scenarios, trade buttons and the Greeks.
+// Query: ?qty=1..50 and ?at=<price> (within ±50% of spot).
 func renderSeries(req *mux.Request) string {
 	s := getSeries(req.GetVar("id"))
 	if s == nil {
 		return "## Unknown series\n\n[Back to the Pit](" + link("") + ")\n"
 	}
 	qty := clampInt(req.Query.Get("qty"), 1, maxQtyPerTx, 1)
+	arrow, _ := upDown(s.IsCall)
 	var b strings.Builder
-	b.WriteString(ufmt.Sprintf("# %s · tick %d\n\n%s\n\n", label(s), s.Expiry, explain(s)))
+	b.WriteString(ufmt.Sprintf("# %s %s · tick %d\n\n%s\n\n", arrow, label(s), s.Expiry, explain(s)))
 
 	if s.Settled {
 		b.WriteString(ufmt.Sprintf("> [!NOTE]\n> Settled at tick %d with ALE at **%s**: each contract pays **%s GNOT**. Holders collect with [Claim](%s).\n\n",
@@ -125,11 +128,30 @@ func renderSeries(req *mux.Request) string {
 	spotMicro := priceMicro
 	atMicro := clampInt(req.Query.Get("at"), spotMicro/2/microPerALE, spotMicro*3/2/microPerALE, 0) * microPerALE
 
+	c := newCanvas(720, 104)
+	_, col := upDown(s.IsCall)
+	c.tiles(14, 76, []string{"You pay", "Max win", "Best case", "Breakeven", "Odds of profit", "Deadline"},
+		[]string{fmtShort(cost), fmtShort(s.MaxPayout() * qty), multiple(s, ask), trimFloat(breakeven(s, ask)),
+			pct(chanceToProfit(s, ask)), expiryETA(s.Expiry)},
+		[]string{uiText, col, uiAmber, uiText, uiText, uiText})
+	b.WriteString(c.image("key numbers") + "\n\n")
+
 	b.WriteString(ufmt.Sprintf("**%d contract(s)** cost **%s GNOT** now and pay at most **%s GNOT** at %s.\n\n",
 		qty, fmtGNOT(cost), fmtGNOT(s.MaxPayout()*qty), expiryText(s.Expiry)))
-	b.WriteString(payoffChart(s, qty, cost, atMicro) + "\n\n")
-	b.WriteString("*Amber: your profit or loss at expiry. Blue: what the position would be worth today if ALE jumped there.*\n\n")
+	b.WriteString(ufmt.Sprintf("<gno-button href=\"%s\" label=\"Buy %d for %s GNOT\" />\n\n", buyLink(s, qty), qty, fmtShort(cost)))
 
+	var sizes []string
+	for _, q := range []int64{1, 5, 10, 25} {
+		if q == qty {
+			sizes = append(sizes, ufmt.Sprintf("**%d**", q))
+		} else {
+			sizes = append(sizes, ufmt.Sprintf("[%d](%s?qty=%d)", q, seriesLink(s), q))
+		}
+	}
+	b.WriteString("**Size:** " + strings.Join(sizes, " · ") + "\n\n")
+
+	b.WriteString("## What could happen?\n\n")
+	b.WriteString(payoffChart(s, qty, cost, atMicro) + "\n\n")
 	if atMicro > 0 {
 		pay := intrinsicPayout(s, atMicro) * qty
 		verdict := "you would lose your premium"
@@ -141,7 +163,6 @@ func renderSeries(req *mux.Request) string {
 		b.WriteString(ufmt.Sprintf("> [!TIP]\n> **What if ALE ends at %s?** You would receive %s GNOT for %s GNOT paid: %s.\n\n",
 			fmtALE(atMicro), fmtGNOT(pay), fmtGNOT(cost), verdict))
 	}
-
 	atm, step := strikeGrid()
 	var scen []string
 	for k := int64(-3); k <= 3; k++ {
@@ -151,24 +172,20 @@ func renderSeries(req *mux.Request) string {
 		}
 	}
 	b.WriteString("**What if ALE ends at** " + strings.Join(scen, " · ") + "\n\n")
-	var sizes []string
-	for _, q := range []int64{1, 5, 10, 25} {
-		sizes = append(sizes, ufmt.Sprintf("[%d](%s?qty=%d)", q, seriesLink(s), q))
-	}
-	b.WriteString("**Size:** " + strings.Join(sizes, " · ") + "\n\n")
 
-	b.WriteString(ufmt.Sprintf("<gno-button href=\"%s\" label=\"Buy %d for %s GNOT\" />\n\n", buyLink(s, qty), qty, fmtGNOT(cost)))
-	b.WriteString(ufmt.Sprintf("Already holding it? [Sell %d back for %s GNOT](%s).\n\n", qty, fmtGNOT(bid*qty), sellLink(s, qty)))
+	b.WriteString("## Changed your mind?\n\n")
+	b.WriteString(ufmt.Sprintf("The house buys back at any time before the deadline. Right now it pays **%s GNOT** for %d contract(s): [Sell %d back](%s).\n\n",
+		fmtShort(bid*qty), qty, qty, sellLink(s, qty)))
 
 	g := optmath.SpreadGreeks(s.IsCall, spotALE(), float64(s.K), float64(s.L), sigma, float64(ticksLeft(s)))
 	pv := float64(pointValue*qty) / 1e6
-	b.WriteString("### Greeks\n\n| | Value | In plain words |\n|---|---|---|\n")
+	b.WriteString("## Greeks\n\n| | Value | In plain words |\n|---|---|---|\n")
 	b.WriteString(ufmt.Sprintf("| Delta | %s GNOT | gain if ALE rises by 1 point now |\n", trimFloat4(g.Delta*pv)))
 	b.WriteString(ufmt.Sprintf("| Gamma | %s GNOT | how fast delta changes per point |\n", trimFloat4(g.Gamma*pv)))
 	b.WriteString(ufmt.Sprintf("| Theta | %s GNOT | change in value after one more bell, all else equal |\n", trimFloat4(g.Theta*pv)))
 	b.WriteString(ufmt.Sprintf("| Vega | %s GNOT | gain if volatility rose by 1%% of its value |\n", trimFloat4(g.Vega*sigma*0.01*pv)))
-	b.WriteString(ufmt.Sprintf("\nFair value %s GNOT · open interest %d · house quote %s / %s GNOT\n",
-		fmtGNOT(midValue(s)*qty), s.OpenQty, fmtGNOT(bid*qty), fmtGNOT(ask*qty)))
+	b.WriteString(ufmt.Sprintf("\nFair value %s GNOT · house quote %s / %s GNOT · open interest %d\n",
+		fmtGNOT(midValue(s)*qty), fmtGNOT(bid*qty), fmtGNOT(ask*qty), s.OpenQty))
 	return b.String()
 }
 
@@ -177,7 +194,7 @@ func renderSeries(req *mux.Request) string {
 func renderTrader(req *mux.Request) string {
 	raw := req.GetVar("addr")
 	if !isAddress(raw) {
-		return "# 📒 Your portfolio\n\nPut your address in the URL: `" + link("trader/g1...") + "`.\n"
+		return "# 📒 Your portfolio\n\ngnoweb does not know who you are, so your address goes in the URL. Copy it from your wallet and open:\n\n`" + link("trader/g1...") + "`\n\nOr browse the [Leaderboard](" + link("leaderboard") + ") and open any trader.\n"
 	}
 	who := address(raw)
 	var b strings.Builder
@@ -212,23 +229,32 @@ func renderTrader(req *mux.Request) string {
 			}
 			markTotal += mark
 			costTotal += p.CostBasis
-			rows = append(rows, ufmt.Sprintf("| [%s](%s) | %d | %s | %s | %s | %s |",
-				label(s)+" · T"+itoa(s.Expiry), seriesLink(s), p.Qty, fmtGNOT(p.CostBasis), fmtGNOT(mark),
-				fmtSignedGNOT(mark-p.CostBasis), action))
+			arrow := "🟢"
+			if !s.IsCall {
+				arrow = "🔴"
+			}
+			rows = append(rows, ufmt.Sprintf("| %s [%s](%s) | %d | %s | %s | %s | %s |",
+				arrow, label(s)+" · T"+itoa(s.Expiry), seriesLink(s), p.Qty, fmtShort(p.CostBasis), fmtShort(mark),
+				signedShort(mark-p.CostBasis), action))
 			return false
 		})
+	}
+	st := getStatsRO(who)
+	c := newCanvas(720, 104)
+	c.tiles(14, 76, []string{"Worth now", "Open P&L", "Ready to claim", "Realized P&L"},
+		[]string{fmtShort(markTotal - owed), signedShort(markTotal - costTotal), fmtShort(owed), signedShort(st.Received - st.Paid)},
+		[]string{uiText, pnlColor(markTotal - costTotal), uiAmber, pnlColor(st.Received - st.Paid)})
+	b.WriteString(c.image("portfolio summary") + "\n\n")
+	if owed > 0 {
+		b.WriteString(ufmt.Sprintf("<gno-button href=\"%s\" label=\"Claim %s GNOT\" />\n\n", txlink.Call("Claim"), fmtShort(owed)))
 	}
 	if len(rows) == 0 {
 		b.WriteString("No open positions. [Pick a side in the Pit](" + link("") + ").\n\n")
 	} else {
 		b.WriteString("| Position | Qty | Paid | Worth now | P&L | |\n|---|---|---|---|---|---|\n")
 		b.WriteString(strings.Join(rows, "\n") + "\n\n")
-		b.WriteString(ufmt.Sprintf("**Open P&L %s GNOT** · delta %s GNOT per point of ALE\n\n", fmtSignedGNOT(markTotal-costTotal), trimFloat4(delta)))
+		b.WriteString(ufmt.Sprintf("Amounts in GNOT. If ALE rises by 1 point now, your open positions gain about %s GNOT (delta).\n\n", trimFloat4(delta)))
 	}
-	if owed > 0 {
-		b.WriteString(ufmt.Sprintf("<gno-button href=\"%s\" label=\"Claim %s GNOT\" />\n\n", txlink.Call("Claim"), fmtGNOT(owed)))
-	}
-	st := getStatsRO(who)
 	b.WriteString(ufmt.Sprintf("**Realized P&L %s GNOT** over %d trades.\n", fmtSignedGNOT(st.Received-st.Paid), st.Trades))
 	return b.String()
 }

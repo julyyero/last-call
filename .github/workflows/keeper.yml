@@ -25,6 +25,7 @@ jobs:
       RPC_URL: ${{ vars.RPC_URL || 'https://rpc.onyx.testnets.gno.land:443' }}
       CHAIN_ID: ${{ vars.CHAIN_ID || 'onyx-1' }}
       REALM_PATH: ${{ vars.REALM_PATH }}
+      CHAIN_OFFSET: ${{ vars.CHAIN_OFFSET || '0' }}
       GNOKEY_HOME: ${{ github.workspace }}/.gnokey
       KEEPER_KEY: keeper
       KEEPER_PASSWORD: ${{ secrets.KEY_PASSWORD }}

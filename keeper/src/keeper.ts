@@ -13,6 +13,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const n = net();
 const chainLength = Number(env("CHAIN_LENGTH", "20000"));
+// A later version of the realm starts deeper in the same chain: its anchor is
+// chain[CHAIN_OFFSET], so the reveals already published for an earlier version
+// say nothing about its future.
+const chainOffset = Number(env("CHAIN_OFFSET", "0"));
 const runMs = Number(env("RUN_MINUTES", "55")) * 60_000;
 const blockMs = Number(env("BLOCK_MS", "3700"));
 const keeper = { key: env("KEEPER_KEY", "lastcall-keeper"), password: env("KEEPER_PASSWORD", "") };
@@ -24,7 +28,7 @@ log(`keeper for ${n.realm} on ${n.chainId}; anchor ${chain[0].slice(0, 16)}…; 
 async function ringIfDue(): Promise<number> {
   const [h, next, tick] = await Promise.all([height(n), qint(n, "NextTickHeight()"), qint(n, "CurrentTick()")]);
   if (h < next) return Math.min((next - h) * blockMs, 30_000);
-  const i = tick + 1;
+  const i = chainOffset + tick + 1;
   if (i > chainLength) throw new Error("hash chain exhausted: deploy a new version");
   const last = await qstr(n, "LastReveal()");
   if (sha256(Buffer.from(chain[i], "hex")).toString("hex") !== last) {

@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 export interface Net {
   remote: string; // e.g. https://rpc.onyx.testnets.gno.land:443 or 127.0.0.1:26657
   chainId: string;
-  realm: string; // e.g. gno.land/r/g1.../lastcall/v1
+  realm: string; // e.g. gno.land/r/g1.../lastcall/v2
   home?: string; // gnokey home directory
 }
 

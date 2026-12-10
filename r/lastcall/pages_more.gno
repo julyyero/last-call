@@ -16,22 +16,13 @@ func renderHouse(_ *mux.Request) string {
 	free := bal - totalReserved
 	var b strings.Builder
 	b.WriteString("# 🏦 The house\n\nThe house is the only counterparty. It can never owe more than it holds: when you buy, your **maximum payout is reserved** in the vault, and a buy that would break this is refused.\n\n")
+	b.WriteString(vaultCard(bal, free) + "\n\n")
 	b.WriteString("| | GNOT |\n|---|---|\n")
 	b.WriteString("| Vault balance | " + fmtGNOT(bal) + " |\n")
 	b.WriteString("| Reserved for open positions and unclaimed wins | " + fmtGNOT(totalReserved) + " |\n")
 	b.WriteString("| Free liquidity | " + fmtGNOT(free) + " |\n")
 	b.WriteString("| Premiums received | " + fmtGNOT(premiumsIn) + " |\n")
 	b.WriteString("| Paid to traders (sales and claims) | " + fmtGNOT(paidOut) + " |\n\n")
-
-	used := 0.0
-	if bal > 0 {
-		used = float64(totalReserved) / float64(bal)
-	}
-	p := newPlot(640, 60, 0, 1, 0, 1)
-	p.b.WriteString(ufmt.Sprintf(`<rect x="34" y="14" width="572" height="22" rx="4" fill="%s"/>`, colorGrid))
-	p.b.WriteString(ufmt.Sprintf(`<rect x="34" y="14" width="%s" height="22" rx="4" fill="%s"/>`, num(572*used), colorAle))
-	p.text(34, 52, ufmt.Sprintf("%s%% of the vault is reserved", trimFloat(used*100)), colorText, "start")
-	b.WriteString(p.image("vault utilization") + "\n\n")
 
 	b.WriteString("### How the house prices\n\n")
 	b.WriteString(ufmt.Sprintf("ALE truly moves with a volatility of %s%% per tick, so Black-Scholes at that volatility is the exact fair price. The house sells at %s%% volatility and buys back at %s%%, plus %s point on each side. That spread is its only edge, and you can see it on every quote.\n\n",
@@ -59,12 +50,17 @@ func renderLeaderboard(_ *mux.Request) string {
 		return b.String() + "No trades yet. [Be the first](" + link("") + ").\n"
 	}
 	sortBoard(rows, func(a, c board) bool { return a.pnl > c.pnl })
-	b.WriteString("| # | Trader | Realized P&L | Trades |\n|---|---|---|---|\n")
+	b.WriteString("| | Trader | Realized P&L | Trades |\n|---|---|---|---|\n")
+	medals := []string{"🥇", "🥈", "🥉"}
 	for i, r := range rows {
 		if i == 20 {
 			break
 		}
-		b.WriteString(ufmt.Sprintf("| %d | [%s](%s) | %s GNOT | %d |\n", i+1, shortAddr(r.who), link("trader/"+r.who.String()), fmtSignedGNOT(r.pnl), r.trades))
+		rank := itoa(int64(i + 1))
+		if i < len(medals) {
+			rank = medals[i]
+		}
+		b.WriteString(ufmt.Sprintf("| %s | [%s](%s) | %s GNOT | %d |\n", rank, shortAddr(r.who), link("trader/"+r.who.String()), fmtSignedGNOT(r.pnl), r.trades))
 	}
 	sortBoard(rows, func(a, c board) bool { return a.trades > c.trades })
 	b.WriteString("\n### Regulars\n\n| Trader | Trades |\n|---|---|\n")
@@ -90,6 +86,7 @@ func renderVerify(_ *mux.Request) string {
 	var b strings.Builder
 	b.WriteString("# 🔍 Verify the dice\n\n")
 	b.WriteString("Before the first trade, the barkeep committed to the whole price path by publishing one hash, the **anchor**. Each bell reveals the preimage of the previous value, so nobody, the barkeep included, can change a future price once it is committed. Trading stops at each bell height (\"last call\"), so no trade can see the next reveal.\n\n")
+	b.WriteString(chainCard() + "\n\n")
 	b.WriteString("**Anchor** `" + anchor + "`\n\n")
 	b.WriteString("| Tick | Height | Reveal | sha256 ✓ | u | z | ALE |\n|---|---|---|---|---|---|---|\n")
 	from := currentTick - 19
