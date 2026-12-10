@@ -18,6 +18,9 @@ func Buy(cur realm, seriesID string, qty int64, maxCost int64) {
 	if trader == adminAddr || trader == keeperAddr {
 		panic("the house does not drink at its own bar")
 	}
+	if retired {
+		panic("the bar is closing for good: buying is closed, selling and claiming still work")
+	}
 	if paused {
 		panic("the bar is paused: buying is closed, selling and claiming still work")
 	}

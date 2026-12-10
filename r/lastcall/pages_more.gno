@@ -12,23 +12,71 @@ import (
 )
 
 func renderHouse(_ *mux.Request) string {
+	bk := houseBook()
 	bal := vaultBalance()
 	free := bal - totalReserved
 	var b strings.Builder
-	b.WriteString("# 🏦 The house\n\nThe house is the only counterparty. It can never owe more than it holds: when you buy, your **maximum payout is reserved** in the vault, and a buy that would break this is refused.\n\n")
-	b.WriteString(vaultCard(bal, free) + "\n\n")
-	b.WriteString("| | GNOT |\n|---|---|\n")
-	b.WriteString("| Vault balance | " + fmtGNOT(bal) + " |\n")
-	b.WriteString("| Reserved for open positions and unclaimed wins | " + fmtGNOT(totalReserved) + " |\n")
-	b.WriteString("| Free liquidity | " + fmtGNOT(free) + " |\n")
-	b.WriteString("| Premiums received | " + fmtGNOT(premiumsIn) + " |\n")
-	b.WriteString("| Paid to traders (sales and claims) | " + fmtGNOT(paidOut) + " |\n\n")
+	b.WriteString("# 🏦 Be the house\n\n")
+	b.WriteString("Every bet in this bar has the house on the other side. **Deposit GNOT and you own a slice of it**: you earn the house's edge on every trade, and you pay your share when traders win. Your slice is a number of house shares; a share is worth the house's equity divided by all shares.\n\n")
+	if retired {
+		b.WriteString("> [!WARNING]\n> This bar is closing for good: no new bets or deposits. Shareholders can withdraw as the open bets expire.\n\n")
+	}
+	b.WriteString(vaultCard(bk, bal, free) + "\n\n")
+	if !retired {
+		b.WriteString("<gno-columns>\n")
+		b.WriteString("<gno-button href=\"" + txlink.Call("Deposit", ".send", "10000000ugnot") + "\" label=\"Deposit 10 GNOT\" />\n")
+		b.WriteString("<gno-columns-sep />\n")
+		b.WriteString("<gno-button href=\"" + txlink.Call("Deposit", ".send", "50000000ugnot") + "\" label=\"Deposit 50 GNOT\" />\n")
+		b.WriteString("</gno-columns>\n\n")
+	}
+	b.WriteString("To withdraw, open your [portfolio](" + link("trader/<your-address>") + "): it shows your shares, what they are worth and a one-click withdrawal.\n\n")
 
-	b.WriteString("### How the house prices\n\n")
-	b.WriteString(ufmt.Sprintf("ALE truly moves with a volatility of %s%% per tick, so Black-Scholes at that volatility is the exact fair price. The house sells at %s%% volatility and buys back at %s%%, plus %s point on each side. That spread is its only edge, and you can see it on every quote.\n\n",
+	b.WriteString("## The house's cash\n\n")
+	b.WriteString(cashChart() + "\n\n")
+
+	b.WriteString("## Shareholders\n\n")
+	if totalShares == 0 {
+		b.WriteString("Nobody owns the house yet. The first deposit mints shares at 1 GNOT each.\n\n")
+	} else {
+		b.WriteString("| Holder | Shares | Stake | Worth |\n|---|---|---|---|\n")
+		i := 0
+		shares.Iterate("", "", func(k string, v any) bool {
+			n := v.(int64)
+			b.WriteString(ufmt.Sprintf("| [%s](%s) | %s | %s | %s GNOT |\n", shortAddr(address(k)), link("trader/"+k),
+				fmtShort(n), fmtPct(n, totalShares)[1:], fmtShort(mulDiv(n, maxInt(bk.Equity, 0), totalShares))))
+			i++
+			return i == 20
+		})
+		b.WriteString("\n")
+	}
+
+	b.WriteString("## How the house earns, and how it loses\n\n")
+	b.WriteString(ufmt.Sprintf("ALE truly moves with a volatility of %s%% per tick, so Black-Scholes at that volatility is the exact fair price. The house sells at %s%% volatility and buys back at %s%%, plus %s point on each side. That spread is its only edge: on average it earns it on every trade.\n\n",
 		trimFloat(sigma*100), trimFloat(sigma*(1+volSpread)*100), trimFloat(sigma*(1-volSpread)*100), trimFloat(minEdge)))
-	b.WriteString("Anyone can deepen the house: [Fund it with 10 GNOT](" + txlink.Call("Fund", ".send", "10000000ugnot") + "). Funding is a gift to the vault in this version.\n")
+	b.WriteString("But the house is short every bet it sells. If ALE runs hard in one direction, traders win and shareholders pay. **Delta** above says how exposed the house is right now: what it gains (or loses, if negative) when ALE rises by 1 point.\n\n")
+	b.WriteString("**The rules that protect traders also bind shareholders:**\n\n")
+	b.WriteString("- Every bet's max payout is reserved when it is bought. Withdrawals are paid only from **free** liquidity, so they can never touch that reserve.\n")
+	b.WriteString("- Shares are valued with open bets at their fair Black-Scholes value, and deposits or withdrawals are refused after last call while any bet is open, so nobody can trade shares on a price that is already decided.\n")
+	b.WriteString("- Rounding always favors the shareholders who stay.\n")
+	b.WriteString("- Whoever holds the chain seed knows future prices and could time deposits: see the [trust model](" + link("about") + "). Play money only.\n\n")
+
+	b.WriteString("| Raw numbers | GNOT |\n|---|---|\n")
+	b.WriteString("| Vault balance | " + fmtGNOT(bal) + " |\n")
+	b.WriteString("| Reserved for open bets and unclaimed wins | " + fmtGNOT(totalReserved) + " |\n")
+	b.WriteString("| Owed to traders at fair value | " + fmtGNOT(bk.Liabilities) + " |\n")
+	b.WriteString("| House equity | " + fmtGNOT(bk.Equity) + " |\n")
+	b.WriteString("| Premiums received | " + fmtGNOT(premiumsIn) + " |\n")
+	b.WriteString("| Paid to traders (sales and claims) | " + fmtGNOT(paidOut) + " |\n")
+	b.WriteString("| Shares outstanding | " + fmtShort(totalShares) + " |\n\n")
+	b.WriteString("Anyone can also [gift GNOT to the vault](" + txlink.Call("Fund", ".send", "1000000ugnot") + "): it raises every share's value.\n")
 	return b.String()
+}
+
+func maxInt(a, b int64) int64 {
+	if a > b {
+		return a
+	}
+	return b
 }
 
 type board struct {
@@ -146,13 +194,15 @@ func renderAbout(_ *mux.Request) string {
 	b.WriteString("- Before expiry you can sell back to the house at its bid. After expiry, Claim pays you.\n")
 	b.WriteString(ufmt.Sprintf("- New series are listed every %d bells (expiring %d bells later) and every %d bells (expiring %d bells later). At most %d contracts per trade.\n",
 		shortEvery, shortExpiry, longEvery, longExpiry, maxQtyPerTx))
+	b.WriteString("- Anyone can [be the house](" + link("house") + "): deposit GNOT for house shares, earn the spread, carry the risk, withdraw from free liquidity.\n")
+	b.WriteString("- The admin can retire the bar for good: no new bets or deposits, while every open bet still trades back, settles and pays.\n")
 	b.WriteString(ufmt.Sprintf("- If the bell does not ring for %d ticks, anyone can call Abandon and every open position is refunded its premium.\n\n", haltAfterTicksMissed))
 
 	b.WriteString("### Trust model, honestly\n\n")
 	b.WriteString("- **The barkeep knows the future.** Whoever holds the seed knows every price in advance. The admin and keeper addresses are refused at the bar, but that is a courtesy, not a defense: the operator could trade from another address. On this testnet the stakes are play money; a real-money version would need a beacon nobody controls.\n")
 	b.WriteString("- **Nobody can change the future**, the operator included: the anchor fixes the whole path, and every reveal is checked on-chain.\n")
 	b.WriteString("- **The house cannot default**: every position's max payout is reserved when it is bought.\n")
-	b.WriteString("- **The admin can only pause new buys.** Selling, claiming and Abandon always work.\n\n")
+	b.WriteString("- **The admin can only pause or retire new buys.** Selling, claiming, withdrawing shares and Abandon always work, and the admin has no way to take the vault's money.\n\n")
 
 	b.WriteString("### Health\n\n")
 	lastH := lastTickHeight

@@ -50,13 +50,14 @@ func Tick(cur realm, revealHex string) {
 	lastReveal = hex.EncodeToString(reveal)
 	history.Set(padTick(currentTick), TickRecord{
 		Index: currentTick, Height: height, Reveal: lastReveal, U: u, Z: z, PriceMicro: next,
+		PremiumsIn: premiumsIn, PaidOut: paidOut,
 	})
 
 	settleExpiring()
-	if currentTick%shortEvery == 0 {
+	if !retired && currentTick%shortEvery == 0 {
 		listSeries(shortExpiry)
 	}
-	if currentTick%longEvery == 0 {
+	if !retired && currentTick%longEvery == 0 {
 		listSeries(longExpiry)
 	}
 	chain.Emit("Tick", "tick", itoa(currentTick), "price", itoa(priceMicro))

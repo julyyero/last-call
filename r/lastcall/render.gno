@@ -44,7 +44,7 @@ func header() string {
 	nav := []string{
 		"**[🍺 Last Call](" + link("") + ")**",
 		"[Portfolio](" + link("trader/<your-address>") + ")",
-		"[House](" + link("house") + ")",
+		"[Be the house](" + link("house") + ")",
 		"[Leaderboard](" + link("leaderboard") + ")",
 		"[Learn](" + link("learn") + ")",
 		"[Verify](" + link("verify") + ")",

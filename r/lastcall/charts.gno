@@ -231,22 +231,72 @@ func valueAtSpot(s *Series, x float64) float64 {
 	return fairValueAt(s, x, sigma) * float64(pointValue)
 }
 
-// vaultCard shows the vault's numbers and how much of it is reserved.
-func vaultCard(bal, free int64) string {
+// vaultCard shows the house: share value, equity, free liquidity, its
+// exposure to ALE, and how much of the vault is reserved.
+func vaultCard(bk Book, bal, free int64) string {
 	c := newCanvas(720, 176)
-	c.tiles(18, 76, []string{"Vault", "Reserved", "Free", "House P&L"},
-		[]string{fmtShort(bal), fmtShort(totalReserved), fmtShort(free), signedShort(premiumsIn - paidOut)},
-		[]string{uiText, uiAmber, uiUp, pnlColor(premiumsIn - paidOut)})
+	sp := sharePrice(bk)
+	c.tiles(18, 76, []string{"Share value", "House equity", "Free to withdraw", "House delta"},
+		[]string{fmtShort(sp) + " GNOT", fmtShort(bk.Equity), fmtShort(free), signedFloat(bk.Delta)},
+		[]string{pnlColor(sp - 1_000_000), uiText, uiUp, uiAmber})
 	used := 0.0
 	if bal > 0 {
 		used = float64(totalReserved) / float64(bal)
 	}
-	c.text(18, 126, 11, true, uiMuted, "start", "VAULT RESERVED FOR OPEN POSITIONS")
+	c.text(18, 126, 11, true, uiMuted, "start", "VAULT RESERVED FOR OPEN BETS")
 	c.text(702, 126, 11, true, uiText, "end", pct(used))
 	c.rect(18, 136, 684, 12, 6, uiLine)
 	c.rect(18, 136, 684*used, 12, 6, uiAmber)
-	c.text(18, 166, 11, false, uiMuted, "start", "All amounts in GNOT. A buy that would push reservations above the vault is refused.")
-	return c.image("vault")
+	c.text(18, 166, 11, false, uiMuted, "start", "Amounts in GNOT. A share started at 1 GNOT. Delta: what the house gains if ALE rises by 1 point now.")
+	return c.image("the house")
+}
+
+// cashChart plots the premiums the house received and what it paid back,
+// cumulated bell by bell.
+func cashChart() string {
+	var xs, in, out []float64
+	xs, in, out = append(xs, 0), append(in, 0), append(out, 0)
+	from := currentTick - 288
+	if from < 1 {
+		from = 1
+	}
+	history.Iterate(padTick(from), padTick(currentTick+1), func(_ string, v any) bool {
+		r := v.(TickRecord)
+		xs = append(xs, float64(r.Index))
+		in = append(in, float64(r.PremiumsIn)/1e6)
+		out = append(out, float64(r.PaidOut)/1e6)
+		return false
+	})
+	if from > 1 {
+		xs, in, out = xs[1:], in[1:], out[1:]
+	}
+	hi := 0.0
+	for i := range in {
+		hi = math.Max(hi, math.Max(in[i], out[i]))
+	}
+	c := newCanvas(720, 240)
+	p := newPlot(c, 24, 44, 650, 206, xs[0], math.Max(xs[len(xs)-1], xs[0]+1), 0, hi*1.15+0.001)
+	p.yGrid(niceStep(p.yMax), func(v float64) string { return trimFloat(v) })
+	if len(xs) > 1 {
+		p.area(xs, in, 0, "#35c47f22")
+		p.polyline(xs, in, uiUp, 2.5)
+		p.polyline(xs, out, uiDown, 2.5)
+	}
+	c.text(24, 26, 11, true, uiMuted, "start", "CUMULATIVE GNOT")
+	c.rect(170, 17, 16, 4, 2, uiUp)
+	c.text(192, 24, 11, false, uiMuted, "start", "premiums in")
+	c.rect(290, 17, 16, 4, 2, uiDown)
+	c.text(312, 24, 11, false, uiMuted, "start", "paid to traders")
+	c.text(p.r, p.btm+24, 11, false, uiMuted, "end", "tick →")
+	return c.image("house cash flows")
+}
+
+func signedFloat(v float64) string {
+	s := trimFloat4(v)
+	if v > 0 {
+		s = "+" + s
+	}
+	return s
 }
 
 // chainCard draws the last links of the hash chain, newest on the right.

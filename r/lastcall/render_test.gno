@@ -33,7 +33,7 @@ func TestRender_EveryPageRenders(cur realm, t *testing.T) {
 		"series/C100-105@T0012":              "## Greeks",
 		"series/C100-105@T0012?qty=5&at=104": "What if ALE ends at 104.00?",
 		"trader/" + alice.String():           "Realized P&L",
-		"house":                              "Free liquidity",
+		"house":                              "## Shareholders",
 		"leaderboard":                        "Realized P&L",
 		"verify":                             "| ✓ |",
 		"verify/2":                           "| Check | ✓ |",

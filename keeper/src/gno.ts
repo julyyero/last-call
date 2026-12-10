@@ -53,17 +53,34 @@ export interface CallOpts {
   gasFee?: string;
 }
 
-/** Signs and broadcasts a call; returns gnokey's output (includes the tx hash). */
-export function call(n: Net, o: CallOpts): Promise<string> {
-  const gasWanted = o.gasWanted ?? Number(process.env.GAS_WANTED ?? 50_000_000);
-  const args = [
+/**
+ * Signs and broadcasts a call; returns gnokey's output (includes the tx hash).
+ * Without an explicit gasWanted it simulates first and pays for the gas
+ * actually used plus a margin: the fee is gas-wanted / 1000 ugnot on Onyx,
+ * so a fixed high limit would waste most of the keeper's budget.
+ */
+export async function call(n: Net, o: CallOpts): Promise<string> {
+  let gasWanted = o.gasWanted;
+  if (gasWanted === undefined) {
+    const sim = await run(callArgs(n, o, MAX_GAS, ["-simulate", "only"]), o.password + "\n");
+    const used = Number((sim.match(/GAS USED:\s*(\d+)/) ?? [])[1]);
+    if (!used) throw new Error("simulation gave no gas figure: " + sim.slice(0, 300));
+    gasWanted = Math.ceil(used * GAS_MARGIN);
+  }
+  return run(callArgs(n, o, gasWanted, []), o.password + "\n");
+}
+
+const MAX_GAS = Number(process.env.GAS_WANTED ?? 80_000_000);
+const GAS_MARGIN = 1.15;
+
+function callArgs(n: Net, o: CallOpts, gasWanted: number, extra: string[]): string[] {
+  return [
     "maketx", "call", "-pkgpath", n.realm, "-func", o.func,
     ...(o.args ?? []).flatMap((a) => ["-args", a]),
     ...(o.send ? ["-send", o.send] : []),
     "-gas-wanted", String(gasWanted),
     "-gas-fee", o.gasFee ?? `${Math.ceil(gasWanted / 1000)}ugnot`,
-    "-chainid", n.chainId, "-remote", n.remote, "-broadcast", "-insecure-password-stdin",
+    "-chainid", n.chainId, "-remote", n.remote, "-broadcast", ...extra, "-insecure-password-stdin",
     ...homeArgs(n), o.key,
   ];
-  return run(args, o.password + "\n");
 }

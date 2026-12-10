@@ -1,6 +1,6 @@
 # 🍺 Last Call
 
-**An options pit inside the Gnome Tavern.** Trade call and put spreads on ALE, a simulated market whose entire future was sealed on-chain before the first trade. Black-Scholes pricing in pure Gno, live Greeks, payoff charts and a five-minute Options 101, all rendered by the realm itself in gnoweb. No frontend, no server, no oracle.
+**An options pit inside the Gnome Tavern.** Trade call and put spreads on ALE, a simulated market whose entire future was sealed on-chain before the first trade. Black-Scholes pricing in pure Gno, live Greeks, payoff charts and a five-minute Options 101, all rendered by the realm itself in gnoweb. And anyone can **be the house**: deposit GNOT for house shares, earn the spread on every bet, carry the risk when traders win. No frontend, no server, no oracle.
 
 - **Live on the Onyx testnet:** [https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v2](https://onyx.testnets.gno.land/r/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/lastcall/v2)
 - **Pricing package:** [https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1](https://onyx.testnets.gno.land/p/g104l2lqxm5t8r57wswljhy9dzy3qw76em7l6e4j/optmath/v1)
@@ -14,7 +14,8 @@
 2. **Open Learn, lesson 1.** Every number in the lessons comes from the live market.
 3. **Buy one contract.** Click a "Buy" button, sign with [Adena](https://adena.app) on Onyx (testnet GNOT from the [faucet](https://faucet.gno.land)). The link carries the exact cost; quotes only change at bells, so it stays exact.
 4. **Open your portfolio:** `…/lastcall/v2:trader/<your-address>`. You see the position, its value now, your P&L and your delta.
-5. **Verify the dice.** Open the Verify page, then from a clone of this repo:
+5. **Be the house.** Open the House page: share value, house equity, the house's delta, its cash flows, and who owns it. Deposit 10 GNOT and your portfolio shows your slice and a one-click withdrawal.
+6. **Verify the dice.** Open the Verify page, then from a clone of this repo:
    ```bash
    REALM_PATH=gno.land/r/<admin>/lastcall/v2 RPC_URL=https://rpc.onyx.testnets.gno.land:443 node keeper/src/verify.ts
    ```
@@ -41,6 +42,8 @@ flowchart LR
 - **Pricing.** With r = 0 and a known σ, Black-Scholes is the *exact* fair value. The house asks at σ·1.1 and bids at σ·0.9, plus 0.01 point. That spread is its only edge. A spread's vega can turn negative deep in the money, so the ask takes the higher of the two values and the bid the lower.
 - **Capped products, full collateral.** Only vertical spreads are sold, so every contract has a known max payout. It is reserved in the vault at purchase; a buy that would break `vault ≥ reserved` is refused.
 - **Settlement.** At expiry the realm fixes the payout per contract; what is owed stays reserved until you `Claim`.
+- **Be the house.** `Deposit` mints house shares at the current share value; `Withdraw` burns them. A share is worth the house's equity divided by all shares, where equity is the vault minus everything owed, open bets counted at their fair Black-Scholes value. Withdrawals are paid only from free liquidity, so they can never touch the reserve that guarantees traders' max payouts, and share flows are refused after last call while any bet is open. Shareholders earn the spread and pay when traders win: the House page shows the house's delta, so you can see the risk you are taking.
+- **Winding down.** The admin can `Retire` the bar: no new bets, deposits or listings, while every open bet still trades back, settles and pays, and shareholders withdraw as bets expire. That is how a version is closed and its capital recovered before the next one.
 - **Keeper failure.** If the bell does not ring for 72 ticks (~6 h), anyone can call `Abandon` and every open position gets its premium back.
 
 ## Why you can trust it
@@ -55,7 +58,8 @@ flowchart LR
 - **The operator knows the future.** Whoever holds the seed knows every price. The admin and keeper addresses are refused at the bar, but that is a courtesy: the operator could trade from another address. This is a testnet simulator; a real-money version needs a beacon nobody controls (drand, or a multi-party commit-reveal).
 - **Nobody can change the future**, the operator included.
 - **Keeper liveness.** The keeper runs hourly on GitHub Actions. If it dies, `Abandon` refunds everyone.
-- **The admin can only pause new buys.** Sell, Claim and Abandon always work.
+- **The admin can only pause or retire new buys.** Sell, Claim, Withdraw and Abandon always work; no function lets the admin take the vault's money.
+- **Shareholders can lose.** The house is short every bet it sells; if ALE runs, traders win and share value falls.
 
 More in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
@@ -99,7 +103,9 @@ Then open http://localhost:8888/r/lastcall/lastcall/v2. To run the keeper locall
 
 ### Deploy
 
-`scripts/gen_chain.ts` creates the seed (written to the gitignored `secrets/`, only the anchor is printed), `scripts/deploy.sh` publishes the package then the realm, and `.github/workflows/keeper.yml` keeps the bell ringing.
+`scripts/gen_chain.ts` creates the seed (written to the gitignored `secrets/`, only the anchor is printed), `scripts/deploy.sh` publishes the package then the realm and deposits the opening capital for house shares, and `.github/workflows/keeper.yml` keeps the bell ringing. The keeper simulates each transaction and pays only for the gas it uses.
+
+A new version starts deeper in the same hash chain: `node scripts/anchor_at.ts 1000` prints `chain[1000]`, which becomes the new anchor, and the keeper runs with `CHAIN_OFFSET=1000`. Reveals published by the old version are hashes of later links, so they say nothing about the new version's future. v1 is retired this way; v2 adds house shares and `Retire`.
 
 ## Barnaby
 
@@ -107,7 +113,6 @@ Barnaby is a demo bot that places a few small random trades after each bell so t
 
 ## Roadmap
 
-- LP shares, so anyone can be the house and earn the spread.
 - A real-asset mode behind a `PriceFeed` interface, for mainnet.
 - Agent trading through gnomcp: read the pit with `gno_render`, price with the published formulas, trade with `gno_call`.
 - More products: butterflies, digital options.

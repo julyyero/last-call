@@ -26,7 +26,8 @@ func resetMarket() {
 	totalReserved, premiumsIn, paidOut = 0, 0, 0
 	series, byExpiry, positions, traderIndex, stats = avl.NewTree(), avl.NewTree(), avl.NewTree(), avl.NewTree(), avl.NewTree()
 	history = avl.NewTree()
-	abandoned, paused = false, false
+	abandoned, paused, retired = false, false, false
+	shares, totalShares = avl.NewTree(), 0
 	listSeries(firstExpiry)
 	listSeries(shortExpiry)
 	listSeries(longExpiry)
@@ -93,6 +94,15 @@ func checkInvariants(t *testing.T) {
 		}
 		return false
 	})
+	// I6: shares add up.
+	var sum int64
+	shares.Iterate("", "", func(_ string, v any) bool {
+		sum += v.(int64)
+		return false
+	})
+	if sum != totalShares {
+		t.Fatalf("I6: shares sum %d != totalShares %d", sum, totalShares)
+	}
 	if want != totalReserved {
 		t.Fatalf("I2: recomputed reserve %d != totalReserved %d", want, totalReserved)
 	}

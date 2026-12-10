@@ -19,6 +19,7 @@ const chainLength = Number(env("CHAIN_LENGTH", "20000"));
 const chainOffset = Number(env("CHAIN_OFFSET", "0"));
 const runMs = Number(env("RUN_MINUTES", "55")) * 60_000;
 const blockMs = Number(env("BLOCK_MS", "3700"));
+const botRate = Number(env("BOT_RATE", "0.34"));
 const keeper = { key: env("KEEPER_KEY", "lastcall-keeper"), password: env("KEEPER_PASSWORD", "") };
 const bot = process.env.BOT_KEY ? { key: process.env.BOT_KEY, password: env("BOT_PASSWORD", "") } : null;
 
@@ -43,8 +44,10 @@ async function ringIfDue(): Promise<number> {
 async function barnaby(n: Net) {
   if (!bot) return;
   await call(n, { ...bot, func: "Claim" }).then(() => log("🤖 barnaby claimed")).catch(() => {});
+  // Trade after about one bell in three: lively enough, and cheap on gas.
+  if (Math.random() > botRate) return;
   const ids = (await qstr(n, "TradableSeries()")).split(",").filter(Boolean);
-  const trades = 1 + Math.floor(Math.random() * 2);
+  const trades = 1;
   for (let t = 0; t < trades && ids.length; t++) {
     const id = ids[Math.floor(Math.random() * ids.length)];
     const [ask, , ok] = await qeval(n, `Quote(${JSON.stringify(id)})`);
@@ -57,6 +60,7 @@ async function barnaby(n: Net) {
 }
 
 const deadline = Date.now() + runMs;
+
 while (Date.now() < deadline) {
   try {
     await sleep(await ringIfDue());

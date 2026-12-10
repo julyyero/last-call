@@ -248,6 +248,13 @@ func renderTrader(req *mux.Request) string {
 	if owed > 0 {
 		b.WriteString(ufmt.Sprintf("<gno-button href=\"%s\" label=\"Claim %s GNOT\" />\n\n", txlink.Call("Claim"), fmtShort(owed)))
 	}
+	if n := sharesOf(who); n > 0 {
+		bk := houseBook()
+		worth := mulDiv(n, maxInt(bk.Equity, 0), totalShares)
+		b.WriteString(ufmt.Sprintf("### 🏦 Your slice of the house\n\n**%s shares** (%s of the house), worth **%s GNOT** now.\n\n", fmtShort(n), fmtPct(n, totalShares)[1:], fmtShort(worth)))
+		b.WriteString(ufmt.Sprintf("<gno-button href=\"%s\" label=\"Withdraw everything\" /> [Withdraw half](%s)\n\n",
+			txlink.Call("Withdraw", "n", itoa(n)), txlink.Call("Withdraw", "n", itoa(n/2))))
+	}
 	if len(rows) == 0 {
 		b.WriteString("No open positions. [Pick a side in the Pit](" + link("") + ").\n\n")
 	} else {

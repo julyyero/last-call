@@ -51,4 +51,6 @@ type TickRecord struct {
 	Reveal     string
 	U, Z       float64
 	PriceMicro int64
+	// The house's cumulative cash flows at this bell, for the House page.
+	PremiumsIn, PaidOut int64
 }
