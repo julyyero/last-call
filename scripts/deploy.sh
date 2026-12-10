@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Deploys p/optmath then r/lastcall under the admin's namespace.
 # Usage: ADMIN_ADDR=g1... KEEPER_ADDR=g1... BOT_ADDR=g1... ANCHOR=<hex> scripts/deploy.sh
-# Optional: REMOTE, CHAIN_ID, KEY (gnokey key name), GAS_PKG, GAS_REALM.
+# Optional: REMOTE, CHAIN_ID, KEY (gnokey key name), GAS_PKG, GAS_REALM,
+# FUND_UGNOT (ugnot sent to the vault with Fund after deploying).
 # gnokey asks for the key's password for each transaction.
 set -euo pipefail
 REMOTE="${REMOTE:-https://rpc.onyx.testnets.gno.land:443}"
@@ -24,3 +25,9 @@ if [[ "${SKIP_PKG:-}" != "1" ]]; then
 fi
 addpkg "gno.land/r/$ADMIN_ADDR/lastcall/v1" "$OUT/r/lastcall" "$GAS_REALM"
 echo "deployed: gno.land/r/$ADMIN_ADDR/lastcall/v1"
+
+if [[ -n "${FUND_UGNOT:-}" ]]; then
+  gnokey maketx call -pkgpath "gno.land/r/$ADMIN_ADDR/lastcall/v1" -func Fund -send "${FUND_UGNOT}ugnot" \
+    -gas-wanted 20000000 -gas-fee 20000ugnot -chainid "$CHAIN_ID" -remote "$REMOTE" -broadcast "$KEY"
+  echo "vault funded with $FUND_UGNOT ugnot"
+fi
